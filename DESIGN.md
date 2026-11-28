@@ -259,9 +259,10 @@ refreshed by the gateway with each one's own Hub client,
 A factory instance may also get grantable providers: `vv-factory-model`, the model
 endpoint for a server that calls a model, and one profile for each integration the
 installation enables, such as `vv-factory-map-tiles`
-([profile](openshell/providers/factory-map-tiles.yaml)), a Google Map Tiles key for
-the Earth server's forwarder, whose placeholder the proxy replaces only in the `key` query
-parameter of Photorealistic 3D Tiles' GET routes, with strict binding. A branch requests profiles by name; Hub attaches to the instance
+([profile](openshell/providers/factory-map-tiles.yaml)), a Google Maps Platform key for
+the Earth server's forwarder and place search, whose placeholder the proxy replaces only in
+the `key` query parameter of Photorealistic 3D Tiles' GET routes and the Geocoding API's GET
+route, with strict binding. A branch requests profiles by name; Hub attaches to the instance
 only those the control plane grants to its repository, and the instance's status names
 each requested profile that was not granted. A request never adds a policy rule beyond
 the profile's own endpoints, so a branch still cannot raise its own authority. An
