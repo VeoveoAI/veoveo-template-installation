@@ -9,9 +9,9 @@
 # registries.yaml entry; no image-pull Secret is used.
 # The three digests come from component-lock.json's openshell-gateway,
 # openshell-supervisor and openshell-sandbox, which veoveo-installer fills in; the
-# chart composes each image from the registry below and its default repository
-# (openshell/gateway, openshell/supervisor, openshell/sandbox), which must be that
-# entry's repository, as plan checks. Render
+# chart composes each image from the registry and explicit repository below
+# (openshell/gateway, openshell/supervisor, openshell/sandbox), which must match
+# that entry's repository, as plan checks. Render
 # the identity provider's issuer and the OpenShell resource application (the
 # audience), shown here with the template's example Entra identifiers, and the gateway
 # name if changed.
@@ -30,9 +30,11 @@ global:
     registry: registry.veoveo-system.svc.cluster.local:5000/veoveo
 gateway:
   image:
+    repository: openshell/gateway
     digest: "@digest:openshell-gateway@"
 supervisor:
   image:
+    repository: openshell/supervisor
     digest: "@digest:openshell-supervisor@"
   # The destination roots every sandbox's supervisor adds to its trust. The chart mounts the
   # ConfigMap in the gateway, and the Kubernetes driver copies it into each sandbox namespace.
@@ -40,6 +42,7 @@ supervisor:
     additionalCaConfigMapName: platform-destination-roots-v1
 sandboxRuntime:
   image:
+    repository: openshell/sandbox
     digest: "@digest:openshell-sandbox@"
 server:
   externalDbSecret: openshell-gateway-db
