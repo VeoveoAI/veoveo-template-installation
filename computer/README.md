@@ -38,7 +38,8 @@ deployment acceptance.
   and online-only UI, mounted-router navigation, route-relative titlebar history, and MCP
   Skills (skills of connected servers, loaded on demand with their origin, approval for
   those not in `mcp.servers.hub.skills.approved`, and a gate before code runs while one is
-  active). `opencode.json` approves `skill://`, every skill of every server, so neither asks.
+  active). `opencode.json` approves `skill://` for the configured Hub server only. Other
+  configured servers remain subject to source and per-command approval.
   The earlier Linux reference image digest was
   `sha256:12c2ba83bd6f3dea715d1f8ab25ee20dd81dfb8145868f9a193f73cb4ce695d4`.
   Both fresh owner homepages render. Direct mounted Settings, Back to app,

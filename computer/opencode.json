@@ -5,6 +5,7 @@
   "share": "disabled",
   "warming": false,
   "snapshots": false,
+  "experimental": {"mcp_skills": true},
   "plugins": [
     "-opencode.vcs.git",
     "-opencode.vcs.hg",
