@@ -118,14 +118,19 @@ which mounts Lore at `/opt/veoveo/lore` and the Hub SDK CLI at
 `/opt/veoveo/hub-sdk-cli`. The **Mac Docker development fixture** has no installer:
 the operator imports the profiles and creates its template with the existing
 authenticated native CLI. OpenShell's Docker driver has no image volumes, so the
-Mac fixture's Computer has neither CLI:
+Mac fixture's Computer has neither CLI. In the trusted gateway configuration,
+set `[openshell.drivers.docker] persist_workspace = true` before starting the
+fixture gateway; the examples in `openshell/` select it. Native Docker reports
+the persistent-storage operation in its negotiated compute capabilities. The
+template does not select storage. Stop/resume and native image updates retain
+the same sandbox identity and home; replacing it with a new ID is unsupported
+on Docker. The Kubernetes retained-PVC replacement path is unchanged:
 
 ```sh
 openshell profile lint --global --from computer/providers
 openshell profile import --global --from computer/providers
 openshell sandbox template create computer --workspace installation \
   --image "$COMPUTER_IMAGE_ID" --cpu 2 --memory 6Gi \
-  --driver-config-json '{"docker":{"persistent_workspace":true}}' \
   --env SSL_CERT_DIR=/etc/ssl/certs \
   --env VEOVEO_LORE_REMOTE=grpcs://host.openshell.internal:41337
 ```

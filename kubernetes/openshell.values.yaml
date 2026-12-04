@@ -86,6 +86,8 @@ gatewayConfig:
   openshell.gateway:
     name: openshell
     compute_driver: kubernetes
+    # Native service routing is an installation capability; the upstream default stays off.
+    enable_gateway_service_routing: true
   openshell.gateway.tcp_forwarding:
     active_per_sandbox: 128
     active_per_replica: 1024

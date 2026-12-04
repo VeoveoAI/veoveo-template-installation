@@ -225,6 +225,19 @@ images or factories.
 
 ## Policies And Providers
 
+The installation explicitly enables native gateway service routing through
+`openshell.gateway.enable_gateway_service_routing=true`; OpenShell's default
+remains independent. This selects the existing authenticated native service
+routes used by the platform, without bypassing workspace/service admission,
+network policy, TLS or credential constraints.
+
+Mac Docker Computer fixtures set native `persist_workspace=true` in the trusted
+gateway driver's configuration, rather than a per-template storage flag. The
+matching negotiated Docker compute extension attests persistent same-ID storage
+for stop/resume and native image update. It does not promise home adoption by a
+new sandbox ID. Kubernetes retains its native automatic private `/sandbox` PVC
+and its supported same-owner retained-PVC replacement lifecycle.
+
 Trusted server configuration lives in operator-populated, admitted, workspace-local
 PVCs mounted read-only outside `/sandbox`. No caller Secret/ConfigMap/hostPath or
 protected `/run` bypass is introduced. Computer `/sandbox` uses native automatic

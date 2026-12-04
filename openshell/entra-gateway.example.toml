@@ -7,6 +7,7 @@ name = "veoveo-reference"
 bind_address = "127.0.0.1:17670"
 compute_driver = "docker"
 policy_validation_failure_mode = "fail_closed"
+enable_gateway_service_routing = true
 
 # Native TCP forwarding capacity; SSH budgets remain independent.
 [openshell.gateway.tcp_forwarding]
@@ -29,6 +30,8 @@ scopes_claim = "roles"
 allow_unauthenticated_users = false
 
 [openshell.drivers.docker]
+# Trusted native storage selection for local Computer fixtures.
+persist_workspace = true
 sandbox_label = "veoveo"
 image_pull_policy = "if_not_present"
 # Preserve the native Linux AppArmor default; do not copy the Mac exception.
