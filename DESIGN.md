@@ -546,7 +546,9 @@ Plans use the native policy/profile canonical forms and native gateway objects;
 there is no separate profile codec. A source adoption is qualified with its matching
 gateway release before substrate apply. The operator's Helm chart source is a
 detached checkout of that qualified revision; its Git commit/tree and the rendered
-routing setting are release evidence, without exposing private values.
+routing setting are release evidence, without exposing private values. Native service exposure retains the
+HTTP/1.1 loopback default by leaving the backend HTTP version unspecified;
+this client adoption does not opt existing services into HTTP/2.
 
 Its inputs are this repository (the lock, manifests, Helm values, policies, provider
 profiles, templates and Hub's seed) and the operator's private directory of

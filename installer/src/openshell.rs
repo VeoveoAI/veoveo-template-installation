@@ -769,6 +769,7 @@ impl Gateway {
                 sandbox: sandbox.to_owned(),
                 request_id: String::new(),
                 authorization_mode: authorization_mode as i32,
+                backend_http_version: proto::ServiceBackendHttpVersion::Unspecified as i32,
             })
             .await
             .map_err(|status| {
