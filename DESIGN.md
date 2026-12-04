@@ -514,6 +514,11 @@ platform servers while they run as installation sandboxes, the provider profiles
 the Computer and factory templates. K3s comes first, from K3s's own installer.
 Everything built on the platform is deployed by the factory, never by the installer.
 
+The installer uses the pinned Hub SDK and its CLI library for the operator's browser
+sign-in and stored grant. Its Cargo lock records that client dependency separately
+from deployed component images. Updating that dependency selects no Computer, CLI
+image or OpenShell release; those remain explicit installation inputs.
+
 Its inputs are this repository (the lock, manifests, Helm values, policies, provider
 profiles, templates and Hub's seed) and the operator's private directory of
 installation values and secrets, which never enters Git. Image digests come only from
