@@ -346,14 +346,13 @@ factory template's
 mounts the Lore image read-only, with the branch's own image.
 
 The factory's caller-bound Lore HTTP read rules also admit `GET
-/lore/*/repositories/*/links/*/**` for exact native mount resolution. This adds
+/lore/repositories/*/links/*/**` for exact native mount resolution. This adds
 only that read path: Hub independently authorizes the parent and target as the
 current caller, and Lore enforces their separate repository-scoped tokens.
 A parent grant does not grant the target, and the policy admits no repository write.
-They also admit `GET /lore/repositories/*/files/**` and `GET /lore/repositories/*/tree/*`,
-Hub's URLs of a file and a branch's tree that are the same for every reader. Hub admits
-them by the bearer's audience and then exactly as the profile's own routes, so they read
-nothing those routes would not.
+No Lore rule names a profile, since no Hub route under `/lore` does: each URL is the
+same for every reader, and Hub chooses the profile by the bearer's audience and then
+authenticates the bearer as that profile.
 
 Three installation services serve every repository and branch: Vector on every node
 ships all container output to single-node VictoriaLogs, where it outlives its pod; one
