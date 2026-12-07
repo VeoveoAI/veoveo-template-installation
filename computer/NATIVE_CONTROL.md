@@ -153,7 +153,8 @@ public-origin/TLS configuration.
 ## Exact network boundary and qualification
 
 Both policies allow only the Hub binary to POST these native RPC paths beneath
-`/openshell.v1.OpenShell/`, all bound to `vv-hub-native-control`:
+`/openshell.v1.OpenShell/`, and in the Kubernetes policy one beneath
+`/openshell.v1.SandboxUpdates/`, all bound to `vv-hub-native-control`:
 
 | Purpose | RPCs |
 |---|---|
@@ -164,13 +165,17 @@ Both policies allow only the Hub binary to POST these native RPC paths beneath
 | Workspace-local user/model custody | GetProvider, CreateProvider, UpdateProvider (a model provider's static key, at entry and replacement), ConfigureProviderRefresh, RotateProviderCredential |
 | Native Computer lifecycle | GetSandbox, CreateSandbox, StartSandbox, StopSandbox |
 | Factory sandbox removal and replacement (Kubernetes policy) | DeleteSandbox (`sandbox:write`), DeleteProvider (`provider:write`) |
+| Factory restart with the pushed revision (Kubernetes policy) | SandboxUpdates/UpdateSandbox (`sandbox:write`) |
 
-One enforced REST endpoint selects `/openshell.v1.OpenShell/**` at the native
-gateway authority, with the same provider binding and exactly these POST rules:
-nineteen in the [Kubernetes policy](../kubernetes/policies/hub-computer-entra.example.yaml),
-the sixteen without the factory row and template replacement in the Mac fixtures, whose Docker driver
-cannot keep a Computer's home and so cannot replace it. The service-root selector
-chooses the HTTP route; it does not grant additional RPCs. There is no wildcard
+One enforced REST endpoint selects every path (`/**`) at the native gateway
+authority in the Kubernetes policy, so it reaches the separate `SandboxUpdates`
+service, and `/openshell.v1.OpenShell/**` in the Mac fixtures, with the same provider
+binding and exactly these POST rules:
+twenty-one in the [Kubernetes policy](../kubernetes/policies/hub-computer-entra.example.yaml),
+the sixteen without the factory rows and template replacement in the Mac fixtures, whose Docker driver
+cannot keep a Computer's home and so cannot replace it, nor give a stopped sandbox
+another command. The selector chooses the HTTP route; an allow rule applies only
+where it matches, and it does not grant additional RPCs. There is no wildcard
 allow rule, arbitrary browser-facing Exec, UpdateConfig, profile import or
 operator-only credential export. UpdateProvider sets only a model provider's static key
 from the secret the Hub reads at its start, so a rotated vendor key reaches a Computer;
@@ -178,10 +183,11 @@ the gateway refuses it for a credential a refresh owns, so the managed runtime a
 value is never replaced. Profiles are installed separately, on
 Linux by the installer as the trusted operator.
 
-Factory sandboxes need no permission beyond the seven above. Hub creates, starts,
-stops and deletes them and their per-instance providers with the existing sandbox
-and provider permissions. A push whose sandbox policy is unchanged restarts the
-sandbox; a changed policy or image recreates it. Hub never updates a running
+Factory sandboxes need no permission beyond the eight above. Hub creates, starts,
+stops, updates and deletes them and their per-instance providers with the existing
+sandbox and provider permissions. A push whose sandbox policy is unchanged restarts the
+sandbox, giving the stopped sandbox its start command and pushed revision through
+UpdateSandbox; a changed policy or image recreates it. Hub never updates a running
 sandbox's policy, so it calls no UpdateConfig and needs no `config:write`.
 
 Keep these RPC rules in one endpoint configuration. The native
