@@ -9,7 +9,7 @@ publish = false
 description = "Makes a cluster match this installation repository: plan shows the difference"
 
 [dependencies]
-anyhow = "=1.0.104"
+anyhow = "1.0.104"
 base64 = "0.23.1"
 clap = { version = "4.6.6", features = ["derive", "env"] }
 futures = "0.3.34"
@@ -20,28 +20,28 @@ kube = { version = "4.2", default-features = false, features = ["client", "rustl
 openshell-policy = { git = "https://github.com/VeoveoAI/OpenShell", rev = "ec198dbab74488bc010870a0240fba42c56c2994", version = "0.0.0" }
 openshell-providers = { git = "https://github.com/VeoveoAI/OpenShell", rev = "ec198dbab74488bc010870a0240fba42c56c2994", version = "0.0.0" }
 openshell-sdk = { git = "https://github.com/VeoveoAI/OpenShell", rev = "ec198dbab74488bc010870a0240fba42c56c2994", version = "0.0.0" }
-prost-types = "=0.14.4"
+prost-types = "0.14.4"
 ring = "0.17.14"
-reqwest = { version = "=0.13.5", default-features = false, features = ["form", "json", "rustls-no-provider"] }
+reqwest = { version = "0.13.5", default-features = false, features = ["form", "json", "rustls-no-provider"] }
 rustls = { version = "0.23.45", default-features = false, features = ["ring", "std", "tls12"] }
-serde = { version = "=1.0.229", features = ["derive"] }
-serde_json = "=1.0.151"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.151"
 serde-saphyr = "0.0.29"
-sha2 = "=0.11.0"
+sha2 = "0.11.0"
 similar = "2.7"
 tokio = { version = "1.53.1", features = ["macros", "process", "rt-multi-thread", "time", "fs"] }
 toml = "1.1"
-tonic = "=0.14.6"
-url = "=2.5.9"
+tonic = "0.14.6"
+url = "2.5.9"
 uuid = { version = "1.25.0", features = ["v4"] }
 # The component lock, read with core's installation contract.
-veoveo-installation-contract = { git = "https://github.com/VeoveoAI/veoveo-core", rev = "d8b0e6fc857649b2c2dba081fce08946a33b6d97" }
+veoveo-installation-contract = { git = "https://github.com/VeoveoAI/veoveo-core", rev = "dfed5a8f76a969e73d23e28563f069a9811b4863" }
 # The Hub SDK's browser sign-in and stored grant, at the SDK revision the lock pins, and
 # the core types it names.
-veoveo-hub-sdk = { git = "https://github.com/VeoveoAI/veoveo-hub-sdk", rev = "c4e6bb5bd6c76c7dc0d61712d45756051ecb643c", default-features = false, features = ["client"] }
-veoveo-hub-sdk-cli = { git = "https://github.com/VeoveoAI/veoveo-hub-sdk", rev = "c4e6bb5bd6c76c7dc0d61712d45756051ecb643c" }
-veoveo-skills = { git = "https://github.com/VeoveoAI/veoveo-core", rev = "d8b0e6fc857649b2c2dba081fce08946a33b6d97", features = ["load"] }
-veoveo-types = { git = "https://github.com/VeoveoAI/veoveo-core", rev = "d8b0e6fc857649b2c2dba081fce08946a33b6d97" }
+veoveo-hub-sdk = { git = "https://github.com/VeoveoAI/veoveo-hub-sdk", rev = "e29ed5ec30623f7ae5c175f0d1beea3b6dbd25bb", default-features = false, features = ["client"] }
+veoveo-hub-sdk-cli = { git = "https://github.com/VeoveoAI/veoveo-hub-sdk", rev = "e29ed5ec30623f7ae5c175f0d1beea3b6dbd25bb" }
+veoveo-skills = { git = "https://github.com/VeoveoAI/veoveo-core", rev = "dfed5a8f76a969e73d23e28563f069a9811b4863", features = ["load"] }
+veoveo-types = { git = "https://github.com/VeoveoAI/veoveo-core", rev = "dfed5a8f76a969e73d23e28563f069a9811b4863" }
 
 [dev-dependencies]
 pretty_assertions = "1.4"
