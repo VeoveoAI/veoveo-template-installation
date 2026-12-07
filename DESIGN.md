@@ -231,6 +231,18 @@ remains independent. This selects the existing authenticated native service
 routes used by the platform, without bypassing workspace/service admission,
 network policy, TLS or credential constraints.
 
+It also enables OpenShell's updates of stopped sandboxes through
+`openshell.gateway.enable_sandbox_updates=true`, again leaving OpenShell's default
+independent. The Hub restarts a factory sandbox whose image, policy, shape and providers
+are unchanged by stopping it, giving it the start command and the environment that names
+the pushed revision through `SandboxUpdates/UpdateSandbox`, and starting it, so the
+sandbox keeps its disk and its start syncs only that revision. OpenShell's Kubernetes
+driver applies such an update; its Docker driver refuses command and environment
+changes, so factory sandboxes stay on the Kubernetes gateway. The flag is OpenShell's
+operator attestation: the installation runs one gateway replica of one pinned release,
+earlier gateway releases are retired with their rollback targets, and a change to a
+gateway release without the update protocol turns the flag off first.
+
 Mac Docker Computer fixtures set native `persist_workspace=true` in the trusted
 gateway driver's configuration, rather than a per-template storage flag. The
 matching negotiated Docker compute extension attests persistent same-ID storage
