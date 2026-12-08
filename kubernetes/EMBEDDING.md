@@ -355,8 +355,7 @@ Then separately prove native GPU allocation/actual CUDA forwards, read-only cach
 and token files, registration/discovery, signed-URL byte identity, ordered multimodal
 vectors/coverage/tokens, usage, refused tampered and expired signatures, and service restart
 recovery. Reuse the frozen media/options/8192 recipes and the six retained native
-Linux outputs for matching deployed Linux comparisons. Follow the coordinator's
-[Linux CUDA qualification decision](https://github.com/VeoveoAI/veoveo-docs/blob/main/records/OPENSHELL_HARDCUT_PLAN.md#multimodal-embedding-replacement--2026-10-19).
+Linux outputs for matching deployed Linux comparisons.
 
 All six native CUDA outputs are now collected, with source/model/settings,
 coverage, tokens, cardinality/dimensions, finite normalized vectors and actual

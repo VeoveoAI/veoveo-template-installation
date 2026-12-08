@@ -7,8 +7,7 @@ Docker-driver and Compose deployment commands describe the previous reference;
 do not use them to launch the replacement Linux stack. Current deployment and
 acceptance status are recorded in the execution plan.
 
-This prepares the reference Linux goal in the
-[execution record](https://github.com/VeoveoAI/veoveo-docs/blob/main/records/OPENSHELL_HARDCUT_PLAN.md#reference-linux-deployment-and-signed-wavespeed-webhook-goal).
+This prepares the reference Linux goal.
 It is configuration, not a qualification receipt or deployment controller. Public
 origins below are examples; use the operator's reviewed DNS/TLS configuration in
 private state. The authorized fresh Linux reference discards old application
