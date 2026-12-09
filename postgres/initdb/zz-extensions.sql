@@ -41,9 +41,9 @@ BEGIN
     IF EXISTS (
         SELECT FROM pg_catalog.pg_extension
         WHERE (extname = 'vector' AND extversion <> '0.8.7')
-           OR (extname = 'postgis' AND extversion <> '3.6.4')
+           OR (extname = 'postgis' AND extversion <> '3.7.0')
     ) THEN
-        RAISE EXCEPTION 'expected vector 0.8.7 and postgis 3.6.4; review extension upgrades explicitly';
+        RAISE EXCEPTION 'expected vector 0.8.7 and postgis 3.7.0; review extension upgrades explicitly';
     END IF;
 END
 $$;
