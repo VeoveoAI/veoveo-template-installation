@@ -18,9 +18,9 @@ k8s-openapi = { version = "0.28", default-features = false, features = ["latest"
 kube = { version = "4.2", default-features = false, features = ["client", "rustls-tls", "aws-lc-rs"] }
 # OpenShell's native client, policy and profile crates share the reviewed protocol
 # revision; the coordinated gateway release is qualified before substrate apply.
-openshell-policy = { git = "https://github.com/VeoveoAI/OpenShell", rev = "02192b70e9cbe34065b108f23634b6d6f4187803", version = "0.0.0" }
-openshell-providers = { git = "https://github.com/VeoveoAI/OpenShell", rev = "02192b70e9cbe34065b108f23634b6d6f4187803", version = "0.0.0" }
-openshell-sdk = { git = "https://github.com/VeoveoAI/OpenShell", rev = "02192b70e9cbe34065b108f23634b6d6f4187803", version = "0.0.0" }
+openshell-policy = { git = "https://github.com/VeoveoAI/OpenShell", rev = "76b521a0677b33e5e4c362ed947d3a0d6fde3276", version = "0.0.0" }
+openshell-providers = { git = "https://github.com/VeoveoAI/OpenShell", rev = "76b521a0677b33e5e4c362ed947d3a0d6fde3276", version = "0.0.0" }
+openshell-sdk = { git = "https://github.com/VeoveoAI/OpenShell", rev = "76b521a0677b33e5e4c362ed947d3a0d6fde3276", version = "0.0.0" }
 prost-types = "0.14.4"
 reqwest = { version = "0.13.5", default-features = false, features = ["form", "json", "rustls-no-provider"] }
 rustls = { version = "0.23.48", default-features = false, features = ["aws_lc_rs", "std", "tls12"] }

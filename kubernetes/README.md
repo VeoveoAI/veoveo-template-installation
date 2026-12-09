@@ -445,9 +445,9 @@ tunnel, and never rewrite the public host to Service DNS.
 
 ## Native OpenShell gateway
 
-Build the chart's gateway, supervisor and sandbox runtime from maintained OpenShell source `5f630f42ccf26336419a90ce01cccba40dfbf6c1`,
-upstream v0.1.9 with the fork's changes, among them strict credential binding and HTTP/2 upstream only when the
-upstream selects it (the chart is the same revision's), with OpenShell's own image workflow
+Build the chart's gateway, supervisor and sandbox runtime from maintained OpenShell source `76b521a0677b33e5e4c362ed947d3a0d6fde3276`,
+upstream v0.1.9 with the fork's changes, among them strict credential binding, HTTP/2 upstream only when the
+upstream selects it, and the platform's cryptography profile (the chart is the same revision's), with OpenShell's own image workflow
 and publish all three to the [local registry](#logs-image-builder-and-registry) as
 `veoveo/openshell/gateway`, `veoveo/openshell/supervisor` and
 `veoveo/openshell/sandbox`. That revision mounts digest-pinned images from listed
@@ -537,7 +537,7 @@ retain **both** database-CA and destination-CA mounts: Helm replaces volume list
 rather than appending them. These inputs are not deployed TLS acceptance.
 
 The installer's `openshell` step installs the chart from OpenShell's source at
-`5f630f42ccf26336419a90ce01cccba40dfbf6c1`, the revision the images are built from, from the checkout `private.toml` names
+`76b521a0677b33e5e4c362ed947d3a0d6fde3276`, the revision the images are built from, from the checkout `private.toml` names
 (`[helm.openshell] source`), with
 openshell.values.yaml and the private identity values (`[helm.openshell] values`).
 The service endpoint is `https://openshell.openshell.svc.cluster.local:8080`.

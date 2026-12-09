@@ -24,7 +24,7 @@ implement the supported MCP specification; add no taskless fallback.
 ## Pin all native runtime images
 
 Build the Linux/amd64 gateway, supervisor and sandbox runtime from the same reviewed
-OpenShell revision `02192b70e9cbe34065b108f23634b6d6f4187803`, using its native
+OpenShell revision `76b521a0677b33e5e4c362ed947d3a0d6fde3276`, using its native
 build prerequisites and [the existing build workflow](README.md). In that clean
 source checkout, also build the separate trusted sandbox runtime image:
 

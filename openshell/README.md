@@ -151,7 +151,7 @@ partial cross-build outputs:
 set -euo pipefail
 test ! -e state/openshell/supervisor-source-6589a918
 git -C ../openshell worktree add --detach "$PWD/state/openshell/supervisor-source-6589a918" \
-  02192b70e9cbe34065b108f23634b6d6f4187803
+  76b521a0677b33e5e4c362ed947d3a0d6fde3276
 (
   cd state/openshell/supervisor-source-6589a918
   IMAGE_REGISTRY=veoveo IMAGE_TAG=native-ingress mise run build:docker:supervisor

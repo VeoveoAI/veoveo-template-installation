@@ -2341,7 +2341,7 @@ checksum = "384b8ab6d37215f3c5301a95a4accb5d64aa607f1fcb26a11b5303878451b4fe"
 [[package]]
 name = "openshell-core"
 version = "0.0.0"
-source = "git+https://github.com/VeoveoAI/OpenShell?rev=02192b70e9cbe34065b108f23634b6d6f4187803#02192b70e9cbe34065b108f23634b6d6f4187803"
+source = "git+https://github.com/VeoveoAI/OpenShell?rev=76b521a0677b33e5e4c362ed947d3a0d6fde3276#76b521a0677b33e5e4c362ed947d3a0d6fde3276"
 dependencies = [
  "async-trait",
  "base64 0.22.1",
@@ -2381,7 +2381,7 @@ dependencies = [
 [[package]]
 name = "openshell-crypto"
 version = "0.0.0"
-source = "git+https://github.com/VeoveoAI/OpenShell?rev=02192b70e9cbe34065b108f23634b6d6f4187803#02192b70e9cbe34065b108f23634b6d6f4187803"
+source = "git+https://github.com/VeoveoAI/OpenShell?rev=76b521a0677b33e5e4c362ed947d3a0d6fde3276#76b521a0677b33e5e4c362ed947d3a0d6fde3276"
 dependencies = [
  "aws-lc-rs",
  "base64 0.22.1",
@@ -2390,6 +2390,7 @@ dependencies = [
  "pem 3.0.6",
  "rcgen",
  "rustls",
+ "rustls-native-certs",
  "serde",
  "serde_json",
  "sqlx",
@@ -2404,7 +2405,7 @@ dependencies = [
 [[package]]
 name = "openshell-extension-core"
 version = "0.0.0"
-source = "git+https://github.com/VeoveoAI/OpenShell?rev=02192b70e9cbe34065b108f23634b6d6f4187803#02192b70e9cbe34065b108f23634b6d6f4187803"
+source = "git+https://github.com/VeoveoAI/OpenShell?rev=76b521a0677b33e5e4c362ed947d3a0d6fde3276#76b521a0677b33e5e4c362ed947d3a0d6fde3276"
 dependencies = [
  "hyper-util",
  "serde",
@@ -2417,7 +2418,7 @@ dependencies = [
 [[package]]
 name = "openshell-policy"
 version = "0.0.0"
-source = "git+https://github.com/VeoveoAI/OpenShell?rev=02192b70e9cbe34065b108f23634b6d6f4187803#02192b70e9cbe34065b108f23634b6d6f4187803"
+source = "git+https://github.com/VeoveoAI/OpenShell?rev=76b521a0677b33e5e4c362ed947d3a0d6fde3276#76b521a0677b33e5e4c362ed947d3a0d6fde3276"
 dependencies = [
  "hickory-proto",
  "miette",
@@ -2432,7 +2433,7 @@ dependencies = [
 [[package]]
 name = "openshell-policy-schema"
 version = "0.0.0"
-source = "git+https://github.com/VeoveoAI/OpenShell?rev=02192b70e9cbe34065b108f23634b6d6f4187803#02192b70e9cbe34065b108f23634b6d6f4187803"
+source = "git+https://github.com/VeoveoAI/OpenShell?rev=76b521a0677b33e5e4c362ed947d3a0d6fde3276#76b521a0677b33e5e4c362ed947d3a0d6fde3276"
 dependencies = [
  "miette",
  "noyalib",
@@ -2445,7 +2446,7 @@ dependencies = [
 [[package]]
 name = "openshell-providers"
 version = "0.0.0"
-source = "git+https://github.com/VeoveoAI/OpenShell?rev=02192b70e9cbe34065b108f23634b6d6f4187803#02192b70e9cbe34065b108f23634b6d6f4187803"
+source = "git+https://github.com/VeoveoAI/OpenShell?rev=76b521a0677b33e5e4c362ed947d3a0d6fde3276#76b521a0677b33e5e4c362ed947d3a0d6fde3276"
 dependencies = [
  "glob",
  "noyalib",
@@ -2461,7 +2462,7 @@ dependencies = [
 [[package]]
 name = "openshell-sdk"
 version = "0.0.0"
-source = "git+https://github.com/VeoveoAI/OpenShell?rev=02192b70e9cbe34065b108f23634b6d6f4187803#02192b70e9cbe34065b108f23634b6d6f4187803"
+source = "git+https://github.com/VeoveoAI/OpenShell?rev=76b521a0677b33e5e4c362ed947d3a0d6fde3276#76b521a0677b33e5e4c362ed947d3a0d6fde3276"
 dependencies = [
  "async-stream",
  "async-trait",
@@ -2487,7 +2488,7 @@ dependencies = [
 [[package]]
 name = "openshell-spiffe"
 version = "0.0.0"
-source = "git+https://github.com/VeoveoAI/OpenShell?rev=02192b70e9cbe34065b108f23634b6d6f4187803#02192b70e9cbe34065b108f23634b6d6f4187803"
+source = "git+https://github.com/VeoveoAI/OpenShell?rev=76b521a0677b33e5e4c362ed947d3a0d6fde3276#76b521a0677b33e5e4c362ed947d3a0d6fde3276"
 dependencies = [
  "async-trait",
  "base64 0.22.1",

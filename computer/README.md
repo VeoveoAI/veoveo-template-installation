@@ -56,7 +56,7 @@ deployment acceptance.
   Computer image copies them, and the factory base installs `librdkafka1`, which n8n's
   native modules load. Both images are Debian trixie, so they share one C library.
 - Native OpenShell gateway/driver, supervisor and sandbox runtime:
-  `ebd6a1c3d5ae0bb440f680a10f4457a9317f2f65` for the gateway and `ab37a698cfd03cdfb2559af7fd4263075233a48a` for the supervisor and sandbox, as the
+  `76b521a0677b33e5e4c362ed947d3a0d6fde3276` for all three, as the
   [K3s gateway](../kubernetes/README.md#native-openshell-gateway) describes. It mounts
   the Lore and Hub SDK CLI images that the Computer template names, records the
   network activity Computer collection reads and keeps a Computer's workspace across
