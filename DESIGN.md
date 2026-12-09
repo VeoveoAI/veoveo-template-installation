@@ -17,6 +17,11 @@ tunnel. K3s has an independent embedded datastore. Gateway and application Postg
 roles/databases are distinct and share one PostgreSQL instance. This is a
 single-node recovery target, not qualified multi-host HA.
 
+K3s serves only TLS 1.3, and its certificate authorities are created before its first
+start: RSA-4096 root and intermediate, P-384 below them and an RSA-3072
+service-account key. The leaf keys K3s generates itself stay P-256, an exception the
+platform records.
+
 Cilium enforces Kubernetes ingress and egress policy; K3s's own Flannel, network
 policy, Traefik and ServiceLB are disabled. The Agent Sandbox controller and CRDs are
 a prerequisite of OpenShell's Kubernetes driver. Workloads live in OpenShell
@@ -142,6 +147,8 @@ gateway reach it by that address, as they reach Entra; it must answer before the
 gateway starts. Choosing Keycloak swaps four inputs for their Keycloak examples: Hub's
 seed, Hub's network policy, Hub's native-control provider profile and the gateway's
 OIDC values. Nothing in Hub, Lore, Computers or factories depends on the choice. The
+realm signs its tokens with ES384 on a P-384 key, which Hub and the gateway accept
+from an identity provider, until Keycloak signs with ML-DSA-87. The
 [identity guide](identity/README.md#keycloak-in-the-cluster) lists the steps.
 
 Installation administration is the identity provider's `administrator` app role,
@@ -209,6 +216,11 @@ settings change with `ALTER SYSTEM`. A new PostgreSQL major version starts only 
 development data may instead start from an empty volume. An operator's declared roles would fight the
 memberships PostgreSQL gives Hub's role in every role it creates. `pg_hba.conf` admits
 TLS with a password to every database, so databases created at run time are reachable.
+The server speaks only TLS 1.3 with `TLS_AES_256_GCM_SHA384`, and offers `MLKEM1024`,
+then the hybrids `SecP384r1MLKEM1024` and `X25519MLKEM768`, then `secp384r1` for a
+client with no ML-KEM, as the platform's
+[cryptography profile](https://github.com/VeoveoAI/veoveo-docs/blob/main/ARCHITECTURE.md#cryptography)
+asks. Its CA and certificate are P-384.
 The gateway, Lore and Hub name the CA through `sslrootcert`; servers in sandboxes
 verify against the platform roots, so the server database URL Hub hands out keeps
 `sslmode=verify-full` without `sslrootcert`. There is no connection pooler: Core-backed
@@ -329,7 +341,10 @@ alone, to tell the sandbox origin and each server's app origin apart. An ingress
 than Cloudflare's must set that header the same way. An
 installation whose Media checks run status instead publishes no Media route. The tunnel
 verifies TLS to every Service against its public CA. Public origins stay installation
-data.
+data. `cloudflared` runs with `--post-quantum`, so its connections to the edge use a
+post-quantum key exchange over QUIC or do not come up; the installation's network must
+let the tunnel reach Cloudflare over UDP. The zone's minimum TLS version for the public
+host and its wildcards is 1.3; browsers reach the edge with `X25519MLKEM768`.
 
 An installation may also serve static pages, such as its documentation, under one path of
 its public host from Cloudflare's edge. A Workers route, `{host}/{path}/*`, answers those
@@ -669,10 +684,11 @@ seeds an empty control plane from this repository.
 
 `veoveo-installer identity hub` prepares Hub's trusted files in the private
 directory from the identity provider's registration: `hub.env` with Hub's own keys
-(the forwarded-token and access-token Ed25519 keys, the audit and refresh-delivery keys
+(the forwarded-token and access-token ML-DSA-87 keys, the audit seed and the
+refresh-delivery key
 and the registration secret), the secrets `[identity.secrets]` supplies and the
 settings `[identity.environment]` holds; the authorization server's public key set,
-whose key ID is its RFC 7638 thumbprint; and the seed `hub.json`, the repository's seed
+an RFC 9964 `AKP` key whose key ID is its RFC 7638 thumbprint; and the seed `hub.json`, the repository's seed
 with that key ID and the people of the earlier seed or of `[identity] people`, never
 the examples; a seed holding the same document however laid out is kept. Keys are
 made once: over existing files it recovers them, checks that they agree with what the

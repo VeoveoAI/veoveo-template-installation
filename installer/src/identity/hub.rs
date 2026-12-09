@@ -13,7 +13,7 @@ use serde_json::{Value, json};
 use crate::{
     hub as control_plane,
     identity::files::{
-        authorization_jwk, base64, ed25519_key, parse_environment, private_directory, random_bytes,
+        authorization_jwk, base64, ml_dsa_key, parse_environment, private_directory, random_bytes,
         read_secret, render_environment, token_urlsafe, write_private,
     },
     inputs::Inputs,
@@ -317,7 +317,7 @@ fn create(wanted: &Wanted) -> Result<Vec<(String, String)>> {
     let mut values = vec![
         (
             "VEOVEO_FORWARDED_TOKEN_KEY_B64".to_owned(),
-            base64(&ed25519_key()?),
+            base64(&ml_dsa_key()?),
         ),
         (
             "VEOVEO_AUDIT_SIGNING_KEY_B64".to_owned(),
@@ -328,7 +328,7 @@ fn create(wanted: &Wanted) -> Result<Vec<(String, String)>> {
             base64(&random_bytes(32)?),
         ),
         ("VEOVEO_REGISTRATION_SECRET".to_owned(), token_urlsafe(32)?),
-        (SIGNING_KEY.to_owned(), base64(&ed25519_key()?)),
+        (SIGNING_KEY.to_owned(), base64(&ml_dsa_key()?)),
     ];
     for (name, file) in &wanted.secrets {
         values.push((

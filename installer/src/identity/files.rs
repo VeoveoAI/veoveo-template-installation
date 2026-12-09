@@ -1,4 +1,4 @@
-//! Private files, environment files, generated secrets and Hub's Ed25519 keys. Nothing
+//! Private files, environment files, generated secrets and Hub's ML-DSA-87 keys. Nothing
 //! here prints a secret: errors name files and variables, never values.
 
 use std::{
@@ -8,9 +8,7 @@ use std::{
 
 use anyhow::{Context, Result, bail, ensure};
 use base64::Engine as _;
-use ring::rand::SecureRandom as _;
 use serde_json::{Value, json};
-use sha2::{Digest as _, Sha256};
 
 /// Creates `directory` and its parents, owner-only.
 pub fn private_directory(directory: &Path) -> Result<()> {
@@ -76,8 +74,7 @@ fn temporary_name(path: &Path) -> PathBuf {
 /// `count` random bytes from the system's secure generator.
 pub fn random_bytes(count: usize) -> Result<Vec<u8>> {
     let mut bytes = vec![0; count];
-    ring::rand::SystemRandom::new()
-        .fill(&mut bytes)
+    aws_lc_rs::rand::fill(&mut bytes)
         .map_err(|_| anyhow::anyhow!("the system's random generator failed"))?;
     Ok(bytes)
 }
@@ -92,47 +89,30 @@ pub fn token_urlsafe(count: usize) -> Result<String> {
     Ok(base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(random_bytes(count)?))
 }
 
-/// The PKCS#8 v1 prefix of an Ed25519 private key, RFC 8410 §7.
-const ED25519_PKCS8_PREFIX: [u8; 16] = [
-    0x30, 0x2e, 0x02, 0x01, 0x00, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x04, 0x22, 0x04, 0x20,
-];
-
-/// A new Ed25519 private key as PKCS#8 DER, as `openssl genpkey -algorithm Ed25519
-/// -outform DER` writes it.
-pub fn ed25519_key() -> Result<Vec<u8>> {
-    let mut key = ED25519_PKCS8_PREFIX.to_vec();
-    key.extend(random_bytes(32)?);
-    Ok(key)
+/// A new ML-DSA-87 private key (FIPS 204) as PKCS#8 DER in the RFC 9881 seed form, as
+/// Hub reads its signing keys.
+pub fn ml_dsa_key() -> Result<Vec<u8>> {
+    let (_, pkcs8) = veoveo_jose::SigningKey::generate()
+        .map_err(|error| anyhow::anyhow!("cannot generate an ML-DSA-87 key: {error}"))?;
+    Ok(pkcs8.to_vec())
 }
 
-/// The public key of an Ed25519 PKCS#8 key.
-pub fn ed25519_public(pkcs8: &[u8]) -> Result<[u8; 32]> {
-    let seed = pkcs8
-        .strip_prefix(&ED25519_PKCS8_PREFIX)
-        .filter(|seed| seed.len() == 32)
-        .context("Hub's signing key must be an Ed25519 PKCS#8 key")?;
-    let pair = ring::signature::Ed25519KeyPair::from_seed_unchecked(seed)
-        .map_err(|_| anyhow::anyhow!("Hub's signing key is not a valid Ed25519 key"))?;
-    let public: [u8; 32] = ring::signature::KeyPair::public_key(&pair)
-        .as_ref()
-        .try_into()
-        .context("an Ed25519 public key has 32 bytes")?;
-    Ok(public)
-}
-
-/// The public JWK of Hub's access-token signing key, with its RFC 7638 thumbprint as
-/// `kid`. Only the public key leaves.
+/// The public JWK of Hub's access-token signing key (RFC 9964 `AKP`), with its RFC 7638
+/// thumbprint as `kid`. Only the public key leaves.
 pub fn authorization_jwk(key_base64: &str) -> Result<Value> {
     let key = base64::engine::general_purpose::STANDARD
         .decode(key_base64.trim())
         .context("the access-token signing key is not base64")?;
-    let public = ed25519_public(&key)?;
-    let x = base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(public);
-    // RFC 7638: the required members in lexicographic order, without whitespace.
-    let canonical = format!(r#"{{"crv":"Ed25519","kty":"OKP","x":"{x}"}}"#);
-    let kid = base64::engine::general_purpose::URL_SAFE_NO_PAD
-        .encode(Sha256::digest(canonical.as_bytes()));
-    Ok(json!({"crv": "Ed25519", "kty": "OKP", "x": x, "kid": kid, "alg": "EdDSA", "use": "sig"}))
+    let key = veoveo_jose::SigningKey::from_pkcs8(&key)
+        .map_err(|_| anyhow::anyhow!("Hub's signing key must be an ML-DSA-87 PKCS#8 key"))?;
+    let public = base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(key.public_key());
+    Ok(json!({
+        "kty": "AKP",
+        "alg": veoveo_jose::ALGORITHM,
+        "pub": public,
+        "kid": key.key_id(),
+        "use": "sig",
+    }))
 }
 
 /// An environment file of `NAME=value` lines, each value one shell word, as a shell
@@ -285,28 +265,30 @@ mod tests {
     }
 
     #[test]
-    fn an_ed25519_key_reads_back_as_its_public_jwk() {
-        // RFC 8032 §7.1 test 1: the secret key and its public key.
-        let seed = hex_bytes("9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60");
-        let public = hex_bytes("d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a");
-        let mut key = ED25519_PKCS8_PREFIX.to_vec();
-        key.extend(&seed);
-        assert_eq!(ed25519_public(&key).unwrap().to_vec(), public);
+    fn an_ml_dsa_key_reads_back_as_its_public_jwk() {
+        let key = ml_dsa_key().unwrap();
+        let signing = veoveo_jose::SigningKey::from_pkcs8(&key).unwrap();
         let jwk = authorization_jwk(&base64(&key)).unwrap();
-        assert_eq!(jwk["x"], "11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo");
-        // RFC 8037 §A.3: the RFC 7638 thumbprint of that public key.
-        assert_eq!(jwk["kid"], "kPrK_qmxVWaYVA9wwBF6Iuo3vVzz7TxHCTwXBygrS4k");
-        assert_eq!(jwk["alg"], "EdDSA");
-        assert!(ed25519_public(&key[1..]).is_err());
+        assert_eq!(
+            jwk,
+            json!({
+                "kty": "AKP",
+                "alg": "ML-DSA-87",
+                "pub": base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(signing.public_key()),
+                "kid": veoveo_jose::thumbprint(signing.public_key()),
+                "use": "sig",
+            })
+        );
+        assert_eq!(signing.public_key().len(), 2592);
+        assert!(authorization_jwk(&base64(&key[1..])).is_err());
     }
 
     #[test]
     fn generated_keys_are_fresh_and_well_formed() {
-        let a = ed25519_key().unwrap();
-        let b = ed25519_key().unwrap();
-        assert_eq!(a.len(), 48);
+        let a = ml_dsa_key().unwrap();
+        let b = ml_dsa_key().unwrap();
         assert_ne!(a, b);
-        assert!(ed25519_public(&a).is_ok());
+        assert!(veoveo_jose::SigningKey::from_pkcs8(&a).is_ok());
         assert_eq!(token_urlsafe(32).unwrap().len(), 43);
     }
 
@@ -331,12 +313,5 @@ mod tests {
             0o700
         );
         std::fs::remove_dir_all(&directory).unwrap();
-    }
-
-    fn hex_bytes(text: &str) -> Vec<u8> {
-        (0..text.len())
-            .step_by(2)
-            .map(|i| u8::from_str_radix(&text[i..i + 2], 16).unwrap())
-            .collect()
     }
 }

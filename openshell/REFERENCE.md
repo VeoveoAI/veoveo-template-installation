@@ -187,7 +187,7 @@ overrides only the linked Mac key-adoption steps for this reference. Start with
 fresh Hub private output and empty UID 10001 service-state volumes. First Hub
 preparation generates new forwarded/application signing keys, audit/refresh keys
 and initial registration secret; do not seed it from old `hub.env`. Each service's
-existing `KeyDirectory::load_or_generate` creates its new Ed25519 `server-key.p8`
+existing `KeyDirectory::load_or_generate` creates its new ML-DSA-87 `server-key.p8`
 atomically, mode 0600, on first startup in its writable key directory. The fresh
 database has no namespace claims and pins those new public identities at normal
 registration. Preserve the new state and keys on subsequent reruns/restarts. The

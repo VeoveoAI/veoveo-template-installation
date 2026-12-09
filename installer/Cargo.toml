@@ -10,20 +10,20 @@ description = "Makes a cluster match this installation repository: plan shows th
 
 [dependencies]
 anyhow = "1.0.104"
+aws-lc-rs = "1.19.0"
 base64 = "0.23.1"
 clap = { version = "4.6.6", features = ["derive", "env"] }
 futures = "0.3.34"
 k8s-openapi = { version = "0.28", default-features = false, features = ["latest"] }
-kube = { version = "4.2", default-features = false, features = ["client", "rustls-tls", "ring"] }
+kube = { version = "4.2", default-features = false, features = ["client", "rustls-tls", "aws-lc-rs"] }
 # OpenShell's native client, policy and profile crates share the reviewed protocol
 # revision; the coordinated gateway release is qualified before substrate apply.
 openshell-policy = { git = "https://github.com/VeoveoAI/OpenShell", rev = "ec198dbab74488bc010870a0240fba42c56c2994", version = "0.0.0" }
 openshell-providers = { git = "https://github.com/VeoveoAI/OpenShell", rev = "ec198dbab74488bc010870a0240fba42c56c2994", version = "0.0.0" }
 openshell-sdk = { git = "https://github.com/VeoveoAI/OpenShell", rev = "ec198dbab74488bc010870a0240fba42c56c2994", version = "0.0.0" }
 prost-types = "0.14.4"
-ring = "0.17.14"
 reqwest = { version = "0.13.5", default-features = false, features = ["form", "json", "rustls-no-provider"] }
-rustls = { version = "0.23.45", default-features = false, features = ["ring", "std", "tls12"] }
+rustls = { version = "0.23.48", default-features = false, features = ["aws_lc_rs", "std", "tls12"] }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.151"
 serde-saphyr = "0.0.29"
@@ -35,13 +35,15 @@ tonic = "0.14.6"
 url = "2.5.9"
 uuid = { version = "1.25.0", features = ["v4"] }
 # The component lock, read with core's installation contract.
-veoveo-installation-contract = { git = "https://github.com/VeoveoAI/veoveo-core", rev = "dfed5a8f76a969e73d23e28563f069a9811b4863" }
+veoveo-installation-contract = { git = "https://github.com/VeoveoAI/veoveo-core", rev = "559157ce1223890edf94b581446b611431d9b0a1" }
+# ML-DSA-87 keys and their public JWKs, as Hub reads them.
+veoveo-jose = { git = "https://github.com/VeoveoAI/veoveo-core", rev = "559157ce1223890edf94b581446b611431d9b0a1" }
 # The Hub SDK's browser sign-in and stored grant, at the SDK revision the lock pins, and
 # the core types it names.
-veoveo-hub-sdk = { git = "https://github.com/VeoveoAI/veoveo-hub-sdk", rev = "e29ed5ec30623f7ae5c175f0d1beea3b6dbd25bb", default-features = false, features = ["client"] }
-veoveo-hub-sdk-cli = { git = "https://github.com/VeoveoAI/veoveo-hub-sdk", rev = "e29ed5ec30623f7ae5c175f0d1beea3b6dbd25bb" }
-veoveo-skills = { git = "https://github.com/VeoveoAI/veoveo-core", rev = "dfed5a8f76a969e73d23e28563f069a9811b4863", features = ["load"] }
-veoveo-types = { git = "https://github.com/VeoveoAI/veoveo-core", rev = "dfed5a8f76a969e73d23e28563f069a9811b4863" }
+veoveo-hub-sdk = { git = "https://github.com/VeoveoAI/veoveo-hub-sdk", rev = "32f1ed3ec21b04f3d90528c85e6e712515937c59", default-features = false, features = ["client"] }
+veoveo-hub-sdk-cli = { git = "https://github.com/VeoveoAI/veoveo-hub-sdk", rev = "32f1ed3ec21b04f3d90528c85e6e712515937c59" }
+veoveo-skills = { git = "https://github.com/VeoveoAI/veoveo-core", rev = "559157ce1223890edf94b581446b611431d9b0a1", features = ["load"] }
+veoveo-types = { git = "https://github.com/VeoveoAI/veoveo-core", rev = "559157ce1223890edf94b581446b611431d9b0a1" }
 
 [dev-dependencies]
 pretty_assertions = "1.4"

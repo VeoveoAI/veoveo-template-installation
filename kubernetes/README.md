@@ -51,6 +51,27 @@ sudo install -d -m 0755 /etc/rancher/k3s
 sudo install -m 0600 kubernetes/k3s.yaml /etc/rancher/k3s/config.yaml
 ```
 
+Before K3s's first start, also create its certificate authorities, so that none is on
+P-256 ([custom CA certificates](https://docs.k3s.io/cli/certificate)). Use K3s's own
+script from the pinned release (SHA-256
+`0dcbcb95891ee05fdbd81dc3487753bbcf7f3cd290a01667185a809994954887`), with its leaf
+authorities moved to P-384, its signatures to SHA-384 and its service-account key to
+RSA-3072. The root and intermediate stay RSA-4096. Keep `root-ca.key` and
+`intermediate-ca.key` offline once the files are in place:
+
+```sh
+curl -fsSLo generate-custom-ca-certs.sh \
+  'https://raw.githubusercontent.com/k3s-io/k3s/v1.36.5%2Bk3s1/contrib/util/generate-custom-ca-certs.sh'
+echo '0dcbcb95891ee05fdbd81dc3487753bbcf7f3cd290a01667185a809994954887  generate-custom-ca-certs.sh' | sha256sum -c
+sed -i -e 's/prime256v1/secp384r1/g' -e 's/sha256/sha384/g' \
+  -e 's/service.key 2048/service.key 3072/' generate-custom-ca-certs.sh
+! grep -E 'prime256v1|sha256|service.key 2048' generate-custom-ca-certs.sh
+sudo bash generate-custom-ca-certs.sh
+```
+
+K3s still generates its own leaf keys on P-256 under those authorities; the platform
+records this as an exception until K3s can be told otherwise.
+
 The installer's first steps apply [namespaces.yaml](namespaces.yaml); Cilium `1.20.3`
 from its chart, with [cilium.values.yaml](cilium.values.yaml) and the private node
 override (`[helm.cilium]` in `private.toml`), which supplies `k8sServiceHost`, the
@@ -122,17 +143,20 @@ to authenticate. Regenerate such a file rather than editing around it.
 
 Create the installation's PostgreSQL CA and the server certificate for the Service
 name, and from them the server's TLS Secret and the CA's ConfigMap, before that step
-too. The CA key stays private; only its certificate is a trust input:
+too. The CA key stays private; only its certificate is a trust input. Every CA and
+certificate the installation issues uses P-384 with an expiry, as the platform's
+[cryptography profile](https://github.com/VeoveoAI/veoveo-docs/blob/main/ARCHITECTURE.md#cryptography)
+requires; reissue a leaf before it expires and the CA before its leaves outlive it:
 
 ```sh
 host=veoveo-postgres-rw.veoveo-system.svc.cluster.local
-openssl req -x509 -new -nodes -newkey ec -pkeyopt ec_paramgen_curve:P-256 -days 3650 \
+openssl req -x509 -new -nodes -newkey ec -pkeyopt ec_paramgen_curve:P-384 -days 3650 -sha384 \
   -subj /CN=veoveo-postgres-ca -keyout "$PRIVATE/postgres-ca.key" -out "$PRIVATE/postgres-ca.crt"
-openssl req -new -nodes -newkey ec -pkeyopt ec_paramgen_curve:P-256 -subj "/CN=$host" \
+openssl req -new -nodes -newkey ec -pkeyopt ec_paramgen_curve:P-384 -subj "/CN=$host" \
   -keyout "$PRIVATE/postgres-server.key" -out "$PRIVATE/postgres-server.csr"
 printf 'subjectAltName=DNS:%s\nextendedKeyUsage=serverAuth\n' "$host" > "$PRIVATE/postgres-server.ext"
 openssl x509 -req -in "$PRIVATE/postgres-server.csr" -CA "$PRIVATE/postgres-ca.crt" \
-  -CAkey "$PRIVATE/postgres-ca.key" -CAcreateserial -days 825 \
+  -CAkey "$PRIVATE/postgres-ca.key" -CAcreateserial -days 825 -sha384 \
   -extfile "$PRIVATE/postgres-server.ext" -out "$PRIVATE/postgres-server.crt"
 kubectl -n veoveo-system create secret tls veoveo-postgres-tls \
   --cert "$PRIVATE/postgres-server.crt" --key "$PRIVATE/postgres-server.key"

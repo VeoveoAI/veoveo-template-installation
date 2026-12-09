@@ -7,6 +7,20 @@
   "duplicateEmailsAllowed": false,
   "resetPasswordAllowed": true,
   "bruteForceProtected": true,
+  "defaultSignatureAlgorithm": "ES384",
+  "components": {
+    "org.keycloak.keys.KeyProvider": [
+      {
+        "name": "ecdsa-p384",
+        "providerId": "ecdsa-generated",
+        "subComponents": {},
+        "config": {
+          "priority": ["200"],
+          "ecdsaEllipticCurveKey": ["P-384"]
+        }
+      }
+    ]
+  },
   "roles": {
     "realm": [
       {

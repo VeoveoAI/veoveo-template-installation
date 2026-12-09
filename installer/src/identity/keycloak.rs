@@ -15,7 +15,7 @@ use reqwest::Method;
 use serde_json::{Value, json};
 
 use crate::identity::files::{
-    base64, ed25519_key, parse_environment, private_directory, random_bytes, render_environment,
+    base64, ml_dsa_key, parse_environment, private_directory, random_bytes, render_environment,
     token_urlsafe, write_private,
 };
 
@@ -654,7 +654,7 @@ fn certificate(repository: &Path, renew: bool) -> Result<Option<PathBuf>> {
                     "-newkey",
                     "ec",
                     "-pkeyopt",
-                    "ec_paramgen_curve:P-256",
+                    "ec_paramgen_curve:P-384",
                     "-nodes",
                     "-subj",
                     "/CN=auth.localhost",
@@ -688,6 +688,7 @@ fn certificate(repository: &Path, renew: bool) -> Result<Option<PathBuf>> {
                 &serial,
                 "-days",
                 "365",
+                "-sha384",
                 "-extfile",
                 &path("extensions"),
                 "-out",
@@ -1072,7 +1073,7 @@ pub fn local_environment(path: &Path, origin: &str) -> Result<()> {
     let values = vec![
         (
             "VEOVEO_FORWARDED_TOKEN_KEY_B64".to_owned(),
-            base64(&ed25519_key()?),
+            base64(&ml_dsa_key()?),
         ),
         (
             "VEOVEO_AUDIT_SIGNING_KEY_B64".to_owned(),

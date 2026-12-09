@@ -126,7 +126,10 @@ enum FixtureCommand {
 
 #[tokio::main]
 async fn main() -> ExitCode {
-    let _ = rustls::crypto::ring::default_provider().install_default();
+    if let Err(error) = veoveo_hub_sdk::tls::install() {
+        eprintln!("veoveo-installer: {error}");
+        return ExitCode::FAILURE;
+    }
     match run(Cli::parse()).await {
         Ok(code) => code,
         Err(error) => {
