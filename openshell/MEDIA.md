@@ -36,7 +36,7 @@ test build. Build qualification is separate from native deployment qualification
 
 REST registration/token exchange and MCP calls share the Hub origin through
 nonoverlapping endpoint paths. This depends on the reviewed OpenShell source
-`6589a918a7a84640969f9f77b852695e210d713f`, selected through the existing
+`02192b70e9cbe34065b108f23634b6d6f4187803`, selected through the existing
 [supervisor build workflow](README.md#build-and-provision). Verify actual policy
 admission and the selected supervisor image before service creation. The gateway's
 incremental policy-merge RPC also owns admission logic; changing its supervisor
