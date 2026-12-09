@@ -343,8 +343,13 @@ installation whose Media checks run status instead publishes no Media route. The
 verifies TLS to every Service against its public CA. Public origins stay installation
 data. `cloudflared` runs with `--post-quantum`, so its connections to the edge use a
 post-quantum key exchange over QUIC or do not come up; the installation's network must
-let the tunnel reach Cloudflare over UDP. The zone's minimum TLS version for the public
-host and its wildcards is 1.3; browsers reach the edge with `X25519MLKEM768`.
+let the tunnel reach Cloudflare over UDP. The public host, its wildcard and the content
+domain accept only TLS 1.3, and browsers reach the edge with `X25519MLKEM768`. Where the
+zone also serves other sites, the minimum is set per hostname, which Advanced Certificate
+Manager allows; a zone the installation has to itself, such as the content domain's, sets
+it zone-wide. The certificate for the public host and its wildcard is an advanced one from
+Let's Encrypt, whose chain is P-384 from the leaf to the root, since Chrome stops trusting
+P-256 certificate authorities on 15 March 2027.
 
 An installation may also serve static pages, such as its documentation, under one path of
 its public host from Cloudflare's edge. A Workers route, `{host}/{path}/*`, answers those
