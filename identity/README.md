@@ -20,6 +20,11 @@ patches.
 
 ## Persistent local Keycloak
 
+The installation CA, like every CA and certificate the installation issues, uses
+P-384 with an expiry: create it, and the Lore and SeaweedFS leaves it signs, with the
+[PostgreSQL recipe](../kubernetes/README.md#postgresql-and-native-storage-identities),
+naming its key `tls/private/ca.key` and its certificate `tls/ca/ca.crt`.
+
 After creating the installation CA and preparing the ignored `.env`, run from
 the installation root:
 
