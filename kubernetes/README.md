@@ -482,25 +482,9 @@ explicit Stop/Delete, `never` and canonical terminal results retain their bounda
 
 Both native Pods deliberately use `Never`. Host recovery creates fresh runtime
 and Pod identities, retaining PVC-backed files, sessions and durable Tasks; it is
-not a same-Pod expired-bundle bootstrap test. In a scoped deployed check, an
-unexpected supervisor SIGKILL moved `media-live-qa` from Starting at 12:03:56 UTC
-to Ready at 12:04:09 UTC (13 seconds), with restart count 1, no inferred exit code,
-a fresh runtime generation and Pods, and successful native exec. Explicit Stop
-then stayed Stopped without Pods for 30.23 seconds before an explicit QA-only
-Start returned Ready. The foreign GPU workload was unchanged.
-
-The third Linux host reboot on 2026-10-20 was issued at 12:13:32 UTC. SSH returned
-at 12:15:34; the 12:17:04 inventory found Hub, Time, Artifact, Media, its synthetic
-provider, both Computers and both owned `always` QA runners Ready with restart
-count 1, no inferred command exit and fresh runtime generations. No manual native
-Start preceded that inventory; the `never` Time QA runner stayed Stopped. All 25
-PVC identities and volume bindings matched the preboot inventory. The saved
-browser session and authoritative control revision survived; a fresh terminal
-WebSocket returned its marker in 941 ms (66 output bytes). This proves native
-host recovery and these retained-state checks, not OS PTY-process persistence or
-final model acceptance. The retained postboot inventory is
-`/home/rozgo/.config/veoveo/k3s/evidence/openshell-gateway-53e-recovery-20261020/postboot.json`,
-SHA-256 `7ff98cfe7ec82dab116615cd920fbb117e268c33f999e5858b1f7ef10212b128`.
+not a same-Pod expired-bundle bootstrap test. After a host reboot, the `always` sandboxes
+return Ready without a manual Start, a `never` one stays Stopped, and every PVC keeps
+its identity and binding.
 
 No image-pull Secret is created: the gateway, every sandbox, PostgreSQL and Lore pull
 Veoveo images from the local registry, and third-party images from their public
