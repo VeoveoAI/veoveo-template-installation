@@ -326,38 +326,33 @@ content, as `factory-base-<digest>.yaml`, which `factory.policyFile` names (the 
 `@claim:factory-base@`; see the [design](../DESIGN.md#applying-an-installation)). Hub
 reads it at startup and exits if it is invalid.
 
-The default Factory sandbox's size and mounts come from the template `factory-v1`
-in workspace `installation`, which `factory.template` names. The installer's
-`templates` step creates it as it does the Computer template, with the
-[filled](#naming-each-image-once) factory driver configuration and no image. That
-configuration sizes each instance at 4 CPUs and 8 GiB, as limits with zero requests, so
-an instance reserves nothing ([design](../DESIGN.md#configuration-ownership)). It names the
-`nvidia` runtime class, which exposes no device by itself: a repository that wants the GPU
-asks in its own `openshell/image/Dockerfile`, with `ENV NVIDIA_VISIBLE_DEVICES=all` and
-`ENV NVIDIA_DRIVER_CAPABILITIES=all` and the driver's libraries. The base policy admits the device
-nodes, which exist only then.
+The shared Factory template `factory-v1` in workspace `installation` supplies the
+sandbox's size and mounts. Hub's `factory.template` names it. The installer's
+`templates` step creates it with the
+[filled](#naming-each-image-once) driver configuration. That configuration sets
+limits of 4 CPUs and 8 GiB and zero requests for both resources. It names the
+`nvidia` runtime class, which exposes no device by itself. A repository that uses
+the GPU requests it in its own `openshell/image/Dockerfile`, with
+`ENV NVIDIA_VISIBLE_DEVICES=all` and `ENV NVIDIA_DRIVER_CAPABILITIES=all` and the
+driver's libraries. The base policy admits the device nodes once they exist.
 
-Set `factory.templateAssignments` in the installation's
-[Hub seed](hub.example.json) to select another declared OpenShell template for one
-normal Factory instance. Each entry specifies `repository` as a Lore repository ID,
-`branch` as its exact branch name, and `template` with its `workspace` and `name`.
-Declare the template in the `templates` installer step with the desired limits and
-zero requests. Apply that step before the control-plane step publishes the assignment.
-Linked runners use the default template.
+Set `factory.resourceOverrides` in the installation's
+[Hub seed](hub.example.json) to change the existing agent memory limit for one
+normal Factory instance. Each entry specifies `repository` as a Lore repository
+ID, `branch` as its exact branch name, and `memory` as a positive OpenShell
+memory quantity such as `16Gi`. The template leaves portable workload memory
+unset so the shared driver configuration supplies the agent's explicit request.
+Linked runners and unmatched instances inherit the full template.
 
-Hub reads the selected template on every push and creates each instance inline with the branch's own
-image and the template's driver configuration; a
-template that names an image, environment or a GPU is refused. OpenShell has no
-template update, so apply deletes a changed template and creates it again under the
-same name, and each instance takes it at its next push, which recreates its sandbox.
-The template may come before or after Hub starts. Until it exists, a push that selects it fails
-at `create` and names it. The soft caps and base branch are Hub control-plane values
-(`factory.caps`, `execution.baseBranch`), seeded from [hub.example.json](hub.example.json)
-and changed live through Hub's control-plane route. So are the installation's providers
-an instance may request, each with the repositories granted it (`factory.providers`):
-Hub reads grants and template assignments at each push. Publishing or withdrawing either
-restarts nothing. An instance takes the change at its next push. Apply restarts Hub
-when any other member of `factory` changes. No installation-wide factory
+Hub reads the template on every push and creates each instance inline with the
+branch's own image and the resulting driver configuration. A template that
+names an image, environment or a GPU is refused. OpenShell has no template update,
+so apply deletes a changed template and creates it again under the same name.
+Instances take the new shape on their next push. Until the template exists,
+pushes fail at `create` and name it. The soft caps, base branch, Factory provider
+grants and resource overrides are Hub control-plane values. Hub reads grants and
+overrides at each push. Publishing or withdrawing either leaves workloads in place.
+Apply restarts Hub when any other member of `factory` changes. No installation-wide Factory
 client or secret exists: each instance's Lore access comes from its own Hub client.
 
 ## SeaweedFS

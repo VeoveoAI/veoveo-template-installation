@@ -56,16 +56,15 @@ Computer keeps its recorded version until its owner restarts it.
 
 A value that would differ in a second installation belongs here; a value that changes
 with a server's code belongs to that server's repository. The installation owns the
-base policies, provider profiles, the Computer image and template, the factory
-templates, public origins and identity-provider clients. The default Factory template,
-`factory-v1` in workspace `installation`, holds the default sandbox's size and mounts,
-and Hub's `factory.template` names it. An installation can declare another OpenShell
-template and select it for one normal Factory instance in `factory.templateAssignments`,
-by exact Lore repository ID and branch name. Linked runners use the default template.
-The selection is installation configuration and grants no repository access. The soft caps and the base branch are
-installation values too, but they live in Hub's control plane (`factory.caps`,
-`execution.baseBranch`), seeded from [hub.example.json](kubernetes/hub.example.json)
-and changed through Hub's live control-plane route; no other file carries them.
+base policies, provider profiles, the Computer image and template, the Factory
+template, public origins and identity-provider clients. The shared Factory template,
+`factory-v1` in workspace `installation`, holds the default sandbox limits and mounts.
+Hub's `factory.template` names it. The installation can set a memory limit for an
+ordinary Factory instance in `factory.resourceOverrides` by exact Lore repository ID
+and branch name. This affects no repository permissions. Linked runners inherit the
+shared template unchanged. The overrides, soft caps and base branch live in Hub's
+control plane, seeded from [hub.example.json](kubernetes/hub.example.json) and changed
+through Hub's live control-plane route.
 
 Sandboxes share the node; none reserves any of it. A sandbox's size is a ceiling: its
 Kubernetes driver configuration sets the agent container's limits to that size and its
@@ -376,13 +375,15 @@ labels or fewer, so it can be tightened later. Inspected
 rules for exact hosts still apply and private addresses stay closed. A repository's
 `openshell/policy.yaml` adds rules only for something else. The base policy withholds
 the log store, so no branch reads another instance's output. Each sandbox also gets the
-selected Factory template's
+shared Factory template's
 [driver configuration](kubernetes/factory-driver-config.json), which holds its size and
-mounts the Lore image read-only, with the branch's own image. The installer declares any
-additional template in the `templates` step and publishes the assignment through the
-ordinary control-plane step. Hub reads the assignments at each push. Changing an
-assignment restarts no running workload. A later push recreates an instance if the
-selected template changes its sandbox shape.
+mounts the Lore image read-only, with the branch's own image. An override replaces the
+existing memory limit of the agent in that instance's inline OpenShell driver
+configuration. The memory request, CPU resources, mounts and runtime class stay as
+declared by the shared template. The installer publishes overrides through the
+ordinary control-plane step. Hub reads them at each push. Publishing an override
+leaves running workloads in place. A later push recreates an instance if its sandbox
+shape has changed.
 
 The factory's caller-bound Lore HTTP read rules also admit `GET
 /lore/repositories/*/links/*/**` for exact native mount resolution. This adds
