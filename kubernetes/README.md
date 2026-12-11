@@ -326,7 +326,7 @@ content, as `factory-base-<digest>.yaml`, which `factory.policyFile` names (the 
 `@claim:factory-base@`; see the [design](../DESIGN.md#applying-an-installation)). Hub
 reads it at startup and exits if it is invalid.
 
-Every factory sandbox's size and mounts come from the factory template, `factory-v1`
+The default Factory sandbox's size and mounts come from the template `factory-v1`
 in workspace `installation`, which `factory.template` names. The installer's
 `templates` step creates it as it does the Computer template, with the
 [filled](#naming-each-image-once) factory driver configuration and no image. That
@@ -337,19 +337,27 @@ asks in its own `openshell/image/Dockerfile`, with `ENV NVIDIA_VISIBLE_DEVICES=a
 `ENV NVIDIA_DRIVER_CAPABILITIES=all` and the driver's libraries. The base policy admits the device
 nodes, which exist only then.
 
-Hub reads it on every push and creates each instance inline with the branch's own
+Set `factory.templateAssignments` in the installation's
+[Hub seed](hub.example.json) to select another declared OpenShell template for one
+normal Factory instance. Each entry specifies `repository` as a Lore repository ID,
+`branch` as its exact branch name, and `template` with its `workspace` and `name`.
+Declare the template in the `templates` installer step with the desired limits and
+zero requests. Apply that step before the control-plane step publishes the assignment.
+Linked runners use the default template.
+
+Hub reads the selected template on every push and creates each instance inline with the branch's own
 image and the template's driver configuration; a
 template that names an image, environment or a GPU is refused. OpenShell has no
 template update, so apply deletes a changed template and creates it again under the
 same name, and each instance takes it at its next push, which recreates its sandbox.
-The template may come before or after Hub starts; until it exists, every push fails
+The template may come before or after Hub starts. Until it exists, a push that selects it fails
 at `create` and names it. The soft caps and base branch are Hub control-plane values
 (`factory.caps`, `execution.baseBranch`), seeded from [hub.example.json](hub.example.json)
 and changed live through Hub's control-plane route. So are the installation's providers
 an instance may request, each with the repositories granted it (`factory.providers`):
-Hub reads them at each push, so publishing a grant or withdrawing one restarts nothing
-and an instance takes the change at its next push, while apply restarts Hub when any
-other member of `factory` changes. No installation-wide factory
+Hub reads grants and template assignments at each push. Publishing or withdrawing either
+restarts nothing. An instance takes the change at its next push. Apply restarts Hub
+when any other member of `factory` changes. No installation-wide factory
 client or secret exists: each instance's Lore access comes from its own Hub client.
 
 ## SeaweedFS

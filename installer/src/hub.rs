@@ -57,9 +57,8 @@ pub const PEOPLE: [&str; 4] = [
 /// effect once Hub restarts.
 pub const READ_AT_START: [&str; 1] = ["factory"];
 /// Members of those sections Hub reads from the active control plane while it runs, so
-/// a change to one takes effect without a restart: the factory's provider grants, which
-/// change as teams do.
-pub const READ_LIVE: [&str; 1] = ["factory.providers"];
+/// a change to one takes effect without a restart.
+pub const READ_LIVE: [&str; 2] = ["factory.providers", "factory.templateAssignments"];
 
 /// How long Hub may take to report a server it just started healthy.
 const REGISTRATION_TIMEOUT: Duration = Duration::from_secs(180);
@@ -1591,6 +1590,28 @@ mod tests {
     use serde_json::json;
 
     use super::*;
+
+    #[test]
+    fn factory_template_assignments_publish_without_restarting_hub() {
+        let defaults = json!({
+            "factory": {"template": {"workspace": "installation", "name": "factory-v1"}}
+        });
+        let mut assigned = defaults.clone();
+        assigned["factory"]["templateAssignments"] = json!([{
+            "repository": "0123456789abcdef0123456789abcdef",
+            "branch": "main",
+            "template": {"workspace": "installation", "name": "factory-large"}
+        }]);
+        assert_eq!(installation_owned(assigned.clone()), assigned);
+        assert!(!reads_at_start(&compare(&assigned, &defaults)));
+        let mut changed = assigned.clone();
+        changed["factory"]["templateAssignments"][0]["template"]["name"] = json!("factory-larger");
+        assert!(!reads_at_start(&compare(&changed, &assigned)));
+        assert!(!reads_at_start(&compare(&defaults, &changed)));
+
+        assigned["factory"]["template"]["name"] = json!("new-default");
+        assert!(reads_at_start(&compare(&assigned, &defaults)));
+    }
 
     fn seed() -> Value {
         let mut seed = json!({});
