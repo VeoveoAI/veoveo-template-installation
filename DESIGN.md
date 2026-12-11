@@ -504,7 +504,10 @@ as the owner the same way: the template sets `VEOVEO_CLI_HUB` to the Hub's publi
 origin, `VEOVEO_CLI_PROFILE=computer` and `VEOVEO_CLI_BEARER_ENV=COMPUTER_HUB_REFERENCE`,
 and the policy's `hub` rule admits `/mcp/computer`, with the `computer-hub` credential
 binding, for both OpenCode and the CLI's binary, so `veoveo-hub-sdk-cli tools` and `call`
-need no flags. The model endpoint allows uninspected request bodies: a chat sends its whole
+need no flags. On that same endpoint, OpenShell admits the named MCP extension
+methods `skills/list` and `skills/get`. Hub checks the caller's current access
+to each skill and each file in its manifest. Clients read files with
+`resources/read`. The model endpoint allows uninspected request bodies: a chat sends its whole
 history each time, and a credential placeholder quoted in it, as from printing the
 environment, would otherwise get every later request of that chat refused. Its key stays
 bound to the endpoint's header, and a placeholder in a body reaches the provider as text

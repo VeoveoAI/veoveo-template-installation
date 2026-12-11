@@ -48,11 +48,12 @@ network_policies:
         versions:
         - '2026-07-28'
         allow_all_known_mcp_methods: true
-      # Known methods do not cover extensions: the skills extension's list and the
-      # Tasks a caller reads and cancels by identifier are named.
+      # Name the skill catalog and manifest extensions and the Task operations.
       rules:
       - allow:
           method: skills/list
+      - allow:
+          method: skills/get
       - allow:
           method: tasks/get
       - allow:
