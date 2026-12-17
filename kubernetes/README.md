@@ -252,7 +252,7 @@ their own images, mounted read-only as Kubernetes image volumes: the Lore image
 which the Lore server also runs) at `/opt/veoveo/lore` in Hub, every Computer and every
 factory sandbox, and the SDK CLI image at `/opt/veoveo/hub-sdk-cli` in Computers. Their
 binaries are `/opt/veoveo/lore/usr/local/bin/lore` and
-`/opt/veoveo/hub-sdk-cli/usr/local/bin/veoveo-hub-sdk-cli`, the paths the policies and
+`/opt/veoveo/hub-sdk-cli/usr/local/bin/veoveo`, the paths the policies and
 the `vv-lore` and `vv-factory-lore` profiles name.
 
 Hub also mounts the `file-viewer` image ([FileViewer.Dockerfile](../factory/FileViewer.Dockerfile),

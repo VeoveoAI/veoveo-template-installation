@@ -370,18 +370,23 @@ the lock, mounts the Lore and Hub SDK CLI images read-only at `/opt/veoveo/lore`
 `/opt/veoveo/hub-sdk-cli`, whose binary directories the Computer image puts on `PATH`.
 `VEOVEO_CLI_HUB` is `HUB_ORIGIN`, the Hub's public origin, such as
 `https://veoveo.example.com`. The three `VEOVEO_CLI_*` variables make
-`veoveo-hub-sdk-cli tools` and `call` act as the Computer's owner with no flags,
+`veoveo tools` and `veoveo call` act as the Computer's owner with no flags,
 exactly as OpenCode does: each request goes to `$HUB_ORIGIN/mcp/computer` with the
 `COMPUTER_HUB_REFERENCE` placeholder, which the proxy replaces with the owner's Hub
 token, and the [Computer policy](policies/computer-v1.yaml)'s `hub` rule admits that
-endpoint for the CLI's mounted binary. Hub's `computers.apps` names `n8n` on port 5680:
+endpoint for the CLI's mounted binary. `veoveo lore repositories` uses the same
+MCP profile. Native Lore requests from `veoveo lore clone`, `sync` and `push` use
+the `vv-lore` provider, which admits that exact binary path and substitutes the
+owner's repository-scoped token. Hub's `computers.apps` names `n8n` on port 5680:
 the Computer's fixed command starts `veoveo-n8n-computer` there in the background and
 OpenCode in the foreground, and the `hub` and `model` rules admit
 `/usr/local/bin/veoveo-n8n-computer`, the one program that calls the Hub and the model
 for n8n. n8n's Assistant reaches the model through it, and its sandbox commands run as
 the person under `$HOME/n8n/.sandboxes`, where npm installs packages through
-the `npm_registry` rule, which admits Node.js to `registry.npmjs.org`. The CLI's `login`, `logout` and `ask` say that
-they do not apply in a Computer, and no rule admits the model endpoint for the CLI.
+the `npm_registry` rule, which admits Node.js to `registry.npmjs.org`. The CLI's `login` verifies the existing Hub session. Its `logout` and `ask` require
+a standalone CLI session. Native Lore device sign-in can use the exact public issuer
+paths in the Computer policy without either managed credential. The approval URL is
+opened in the person's browser.
 The profiles and the template may come before or after Hub starts: Hub reads the
 template when a Computer is entered, and until it and the profiles exist, `/computer`
 says that Computers are unavailable and why. The template, the
@@ -589,9 +594,9 @@ With an existing native Hub bearer/reference, verify registration and actual MCP
 routing without invoking a model:
 
 ```sh
-veoveo-hub-sdk-cli --hub "$HUB_ORIGIN" --profile local \
+veoveo --hub "$HUB_ORIGIN" --profile local \
   --bearer-env HUB_MEMBER_REFERENCE --json tools
-veoveo-hub-sdk-cli --hub "$HUB_ORIGIN" --profile local \
+veoveo --hub "$HUB_ORIGIN" --profile local \
   --bearer-env HUB_MEMBER_REFERENCE --json resources
 ```
 

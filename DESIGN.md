@@ -80,10 +80,14 @@ registry; third-party images stay at their upstream registries. Every image is p
 by digest.
 
 Platform tools reach the workloads that use them from their own image. The Lore image
-holds the only Lore CLI: the Lore server runs it, and Hub, Computers and factory
+provides the standalone Lore executable: the Lore server runs it, and Hub, Computers and factory
 instances mount it read-only at `/opt/veoveo/lore` as a Kubernetes image volume pinned
 by digest, through OpenShell's driver configuration. Computers mount the SDK CLI image
-the same way at `/opt/veoveo/hub-sdk-cli`. No other image copies either tool, and Hub
+the same way at `/opt/veoveo/hub-sdk-cli`. That image holds the `veoveo` binary with its
+embedded Lore client. The Computer image provides `/usr/local/bin/veoveo` as a
+read-only symlink to the mounted executable, so the default login shell can
+resolve the command through its system path. OpenShell policies continue to
+name the mounted executable. No other image copies either tool, and Hub
 holds no image reference for them: a Computer takes its mounts from the Computer
 template, and a factory instance from the factory template, whose size and mounts Hub
 applies with the branch's own image. Policies name the mounted binaries' paths. A
@@ -519,13 +523,26 @@ seeds each vendor's key as its own workspace provider, each bound by name in its
 policy rule: `computers.modelProvider` the default vendor's, `computer-model`, and
 `computers.additionalModelProviders` Anthropic's, `computer-anthropic`.
 It turns off its Git and Mercurial plugins and its snapshots, since Lore owns source history and undo, and connects one
-MCP server, `hub`, with the Computer's own Hub credential. The mounted Hub SDK CLI acts
+MCP server, `hub`, with the Computer's own Hub credential. The mounted `veoveo` CLI acts
 as the owner the same way: the template sets `VEOVEO_CLI_HUB` to the Hub's public
 origin, `VEOVEO_CLI_PROFILE=computer` and `VEOVEO_CLI_BEARER_ENV=COMPUTER_HUB_REFERENCE`,
 and the policy's `hub` rule admits `/mcp/computer`, with the `computer-hub` credential
-binding, for both OpenCode and the CLI's binary, so `veoveo-hub-sdk-cli tools` and `call`
-need no flags. On that same endpoint, OpenShell admits the named MCP extension
-methods `skills/list` and `skills/get`. Hub checks the caller's current access
+binding, for both OpenCode and the CLI's binary, so `veoveo tools` and `veoveo call`
+need no flags. `veoveo lore repositories` calls `repo__list_files` through that MCP
+endpoint. A clone by name resolves the repository there, and a clone by exact ID
+asks Lore directly. Native `veoveo lore` commands for clone, sync and push use
+`VEOVEO_LORE_REMOTE` and the ordinary working tree's configured remote. The Computer's
+`vv-lore` provider admits the exact mounted `veoveo` path and the standalone Lore
+path. Both use `LORE_ACCESS_TOKEN` and `LORE_IDENTITY` as supplied by the native
+Computer credential handoff, with the same repository-scoped grants. Agent commands
+verify and reuse existing credentials without starting a browser or device session.
+A human can explicitly approve a native Lore device sign-in from the Computer's
+terminal. The mounted binary reaches only the issuer's named discovery, device,
+token, revocation and key routes for that flow. Those routes carry none of the
+Computer's substituted credentials. Lore keeps the resulting direct sign-in in its
+own store. Ordinary calls to the configured managed Lore remote still act as the
+Computer's owner. On the MCP endpoint, OpenShell admits the named extension methods `skills/list` and
+`skills/get`. Hub checks the caller's current access
 to each skill and each file in its manifest. Clients read files with
 `resources/read`. The model endpoint allows uninspected request bodies: a chat sends its whole
 history each time, and a credential placeholder quoted in it, as from printing the
@@ -534,8 +551,9 @@ bound to the endpoint's header, and a placeholder in a body reaches the provider
 that resolves to nothing. The model endpoint is OpenCode's and `veoveo-n8n-computer`'s
 alone, and Anthropic's Messages API, `POST /v1/messages` on `api.anthropic.com`, which
 the `anthropic` rule admits likewise, is OpenCode's alone: n8n's Assistant keeps
-DeepInfra's model. The CLI's `login`, `logout`
-and `ask` say that they do not apply in a Computer. `computers.collectAfterSeconds`
+DeepInfra's model. In a Computer the runtime supplies Hub and Lore credentials, and
+OpenCode runs the agent. The Hub CLI uses the runtime session and has no model of its own.
+`computers.collectAfterSeconds`
 sets idle collection (7200 in the reference); the forwarding capacity is Hub's
 `computers.forwardingConnectionLimit`, beside the gateway's per-sandbox and per-replica
 TCP limits, which are separate from SSH's.
