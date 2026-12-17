@@ -54,4 +54,4 @@ WORKDIR /sandbox
 # veoveo-n8n-computer in the background, again ten seconds after every exit, and replaces
 # itself with OpenCode, so n8n never delays or stops OpenCode; both write to the
 # Computer's own output.
-CMD ["/bin/sh", "-ec", "umask 077; : \"${PUBLIC_BASE_PATH:?trusted PUBLIC_BASE_PATH is required}\"; (set +e; while :; do /usr/local/bin/veoveo-n8n-computer; echo \"veoveo-n8n-computer exited with $?; starting it again in 10 s\" >&2; sleep 10; done) </dev/null & exec /usr/local/bin/opencode serve --trusted-local-proxy --hostname 127.0.0.1 --port 4096 --base-path \"$PUBLIC_BASE_PATH\""]
+CMD ["/bin/sh", "-ec", "umask 077; : \"${PUBLIC_BASE_PATH:?trusted PUBLIC_BASE_PATH is required}\" \"${COMPUTER_HUB_URL:?trusted COMPUTER_HUB_URL is required}\" \"${COMPUTER_HUB_REFERENCE:?OpenShell COMPUTER_HUB_REFERENCE is required}\"; (set +e; while :; do /usr/local/bin/veoveo-n8n-computer; echo \"veoveo-n8n-computer exited with $?; starting it again in 10 s\" >&2; sleep 10; done) </dev/null & exec /usr/local/bin/opencode serve --trusted-local-proxy --hostname 127.0.0.1 --port 4096 --base-path \"$PUBLIC_BASE_PATH\""]

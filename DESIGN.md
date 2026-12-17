@@ -463,6 +463,13 @@ describes the version this repository declares, so `installation.toml` declares 
 beside the template; a template that declares none has none. The template may appear
 before or after Hub starts; Hub reads it when a Computer is entered.
 
+The Computer command requires nonempty `PUBLIC_BASE_PATH`, `COMPUTER_HUB_URL` and
+`COMPUTER_HUB_REFERENCE` before it starts OpenCode and n8n. The reference is an
+opaque placeholder provided by OpenShell. If a credential is unavailable at launch,
+the command exits without logging its value. The Computer's `Always` restart policy
+starts a fresh runtime that receives the current provider environment at launch and
+keeps the person's home.
+
 `/sandbox` is the person's home: the image sets `HOME=/sandbox`, ships only the empty
 mount point and sets no XDG or Lore paths, and the platform never writes there. It sets
 `CARGO_HOME=/sandbox/.cargo`, cargo's default under a home, because the toolchain's own
