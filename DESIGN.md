@@ -84,7 +84,10 @@ provides the standalone Lore executable: the Lore server runs it, and Hub, Compu
 instances mount it read-only at `/opt/veoveo/lore` as a Kubernetes image volume pinned
 by digest, through OpenShell's driver configuration. Computers mount the SDK CLI image
 the same way at `/opt/veoveo/hub-sdk-cli`. That image holds the `veoveo` binary with its
-embedded Lore client. No other image copies either tool, and Hub
+embedded Lore client. The Computer image provides `/usr/local/bin/veoveo` as a
+read-only symlink to the mounted executable, so the default login shell can
+resolve the command through its system path. OpenShell policies continue to
+name the mounted executable. No other image copies either tool, and Hub
 holds no image reference for them: a Computer takes its mounts from the Computer
 template, and a factory instance from the factory template, whose size and mounts Hub
 applies with the branch's own image. Policies name the mounted binaries' paths. A

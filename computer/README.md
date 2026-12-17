@@ -32,7 +32,8 @@ deployment acceptance.
   `/usr/local/bin/uv` and `uvx`.
 - Veoveo CLI: the `cli` target of the SDK's Dockerfile, an image holding only
   `/usr/local/bin/veoveo` with embedded Lore, which the Computer template mounts read-only
-  beside Lore and the lock names the same way.
+  beside Lore and the lock names the same way. The Computer image links
+  `/usr/local/bin/veoveo` to the mounted executable for login shells.
 - OpenCode: source commit `e3dd1a161397501c8414a61ecce3bc289b2c27e4` of the VeoveoAI fork,
   including runtime base paths, trusted-local-proxy admission, mount-scoped browser caches
   and online-only UI, mounted-router navigation, route-relative titlebar history, and MCP
