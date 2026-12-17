@@ -155,6 +155,19 @@ network_policies:
           path: /computer/version
     binaries:
     - path: /usr/local/bin/veoveo-mcp-console
+  hub_audit_viewer:
+    endpoints:
+    - host: veoveo.example.com
+      port: 443
+      path: /admin/computer/console/audit/**
+      protocol: rest
+      enforcement: enforce
+      rules:
+      - allow: {method: GET, path: /admin/computer/console/audit/partitions}
+      - allow: {method: POST, path: /admin/computer/console/audit/views}
+      - allow: {method: GET, path: /admin/computer/console/audit/records}
+    binaries:
+    - path: /usr/local/bin/veoveo-mcp-console
   database:
     endpoints:
     - host: veoveo-postgres-rw.veoveo-system.svc.cluster.local
@@ -167,12 +180,37 @@ network_policies:
     endpoints:
     - host: victorialogs.veoveo-system.svc.cluster.local
       port: 9428
-      path: /select/logsql/query
+      path: /select/**
       protocol: rest
       enforcement: enforce
       rules:
-      - allow:
-          method: GET
-          path: /select/logsql/query
+      - allow: {method: GET, path: /select/vmui/**}
+      - allow: {method: GET, path: /select/buildinfo}
+      - allow: {method: GET, path: /select/tenant_ids}
+      - allow: {method: GET, path: /select/logsql/facets}
+      - allow: {method: POST, path: /select/logsql/facets}
+      - allow: {method: GET, path: /select/logsql/field_names}
+      - allow: {method: POST, path: /select/logsql/field_names}
+      - allow: {method: GET, path: /select/logsql/field_values}
+      - allow: {method: POST, path: /select/logsql/field_values}
+      - allow: {method: GET, path: /select/logsql/hits}
+      - allow: {method: POST, path: /select/logsql/hits}
+      - allow: {method: GET, path: /select/logsql/query}
+      - allow: {method: POST, path: /select/logsql/query}
+      - allow: {method: GET, path: /select/logsql/query_time_range}
+      - allow: {method: POST, path: /select/logsql/query_time_range}
+      - allow: {method: GET, path: /select/logsql/stats_query}
+      - allow: {method: POST, path: /select/logsql/stats_query}
+      - allow: {method: GET, path: /select/logsql/stats_query_range}
+      - allow: {method: POST, path: /select/logsql/stats_query_range}
+      - allow: {method: GET, path: /select/logsql/stream_field_names}
+      - allow: {method: POST, path: /select/logsql/stream_field_names}
+      - allow: {method: GET, path: /select/logsql/stream_field_values}
+      - allow: {method: POST, path: /select/logsql/stream_field_values}
+      - allow: {method: GET, path: /select/logsql/stream_ids}
+      - allow: {method: POST, path: /select/logsql/stream_ids}
+      - allow: {method: GET, path: /select/logsql/streams}
+      - allow: {method: POST, path: /select/logsql/streams}
+      - allow: {method: POST, path: /select/logsql/tail}
     binaries:
     - path: /usr/local/bin/veoveo-mcp-console

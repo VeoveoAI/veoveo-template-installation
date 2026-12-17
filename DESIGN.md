@@ -329,19 +329,20 @@ makes on every request and a rewritten one would not be the file. Its wildcard r
 
 The remotely managed Cloudflare tunnel's routes are, in order: `/artifacts/` on the
 public host goes to SeaweedFS's S3 Service with the public Host, path, query and headers
-unchanged, because SigV4 binds them; when Media completes its runs by provider webhooks,
-`/media/operations/{operation_id}/{token}` goes to Media through OpenShell's native
-service exposure, and no other Media path is public; everything else on the public host
+unchanged, because SigV4 binds them. Everything else on the public host
 goes to Hub's `http` service through OpenShell's native service exposure, and every
-name under the wildcard and under the content domain goes to Hub's `apps` service the same way. Native ingress selects
+name under the wildcard and under the content domain goes to Hub's `apps` service the same way.
+Provider webhooks reach the registered deployment through the Hub's public routes under
+`/instances/{deployment}/{slug}/`. Media enables signed provider callbacks with
+`MEDIA_COMPLETION=webhook` and uses the HTTPS public base returned by its registration.
+Native ingress selects
 a service by its own hostname and rewrites the Host Hub sees, so the tunnel route names
 the service, and Hub tells the public host from the app origins by the listener a request
 arrives on, never by a Host header. On the wildcard route, which overrides the Host,
 `cloudflared` sets `X-Forwarded-Host` to the name the browser asked for, replacing any
 value a client sent, and native ingress passes it on; Hub reads it on its `apps` listener
 alone, to tell the sandbox origin and each server's app origin apart. An ingress other
-than Cloudflare's must set that header the same way. An
-installation whose Media checks run status instead publishes no Media route. The tunnel
+than Cloudflare's must set that header the same way. The tunnel
 verifies TLS to every Service against its public CA. Public origins stay installation
 data. `cloudflared` runs with `--post-quantum`, so its connections to the edge use a
 post-quantum key exchange over QUIC or do not come up; the installation's network must
@@ -425,9 +426,21 @@ Cilium enforces, bounds what a build reaches: the daemon reaches the public inte
 the registry and cluster DNS and no other private or cluster address, and only Hub's
 supervisor reaches the daemon. The log store admits only Vector, which writes to it,
 and the supervisors of `vv-services`, where console reads it; no factory sandbox or
-build reaches it. The registry has no authentication yet, so a build step can still
-push an image to it. Every workload names its image by digest, so a pushed image
+build reaches it. Console serves the built-in VictoriaLogs UI through its registered
+app origin. The OpenShell policy admits only the Console binary to the UI's assets,
+read endpoints and live tail. Hub requires `console.logs.read` with the Sensitive
+and Administer risks to open the app and admit each request. The app uses the
+existing wildcard ingress and DNS. The registry has no authentication yet, so a
+build step can still push an image to it. Every workload names its image by digest, so a pushed image
 redirects nothing, but the registry's authentication stays open.
+
+The Hub installation sets `VEOVEO_AUDIT_VIEWER_APP` to the exact Audit App URI
+`ui://console/audit`. This admits installation administrators and auditors
+through their existing browser sessions for partition discovery, view receipts
+and record reads. The browser proof names Console's installed deployment
+and each read rechecks the App grant. The Console OpenShell policy admits
+only those three audit routes on the Computer profile. OAuth scope remains
+the authority for programmatic audit access.
 
 A factory instance reads Lore and never writes to it. Its Lore token is the latest
 pusher's, with that person's grants, and the branch's code runs beside it: with write

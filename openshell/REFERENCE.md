@@ -295,62 +295,17 @@ Time `http://time.internal:8800`, Artifact `http://artifact.internal:8801`, and 
 `http://media.internal:8802`. Time and Artifact need no public exposure or public
 origin. Their private calls retain logical Host and audience through ForwardTcp.
 
-### Media Host admission for native HTTP exposure
-
-Whenever Media is selected for native HTTP service exposure, including an early
-fake-provider ingress probe, add the following nonsecret literal to the existing
-trusted `provider.env` mounted at `/etc/veoveo/media/provider.env`:
-
-```sh
-VEOVEO_ALLOW_LOOPBACK_HOSTS=true
-```
-
-Retain the file's provider/webhook secret and other reviewed settings, private
-permissions and UID 10001 readability. The existing startup command sources this
-file before executing Media; update that mounted file through trusted preparation,
-then use native stop/start of the existing `vv-services/media` sandbox to load it.
-Do not replace the file with only the flag or introduce another startup wrapper.
-
-This is independent of public origin and completion mode. Keep
-`VEOVEO_PUBLIC_ORIGIN` unset for the fake/status-check baseline; setting the Host
-allowance does not enable Events. Media binds `0.0.0.0:8802` inside its isolated
-sandbox network. Native HTTP ingress forwards with `Host: 127.0.0.1:8802`;
-the flag adds only `localhost`, `127.0.0.1` and `::1` to the SDK's accepted hosts.
-It does not widen native policy, expose the host network or bypass normal TLS,
-application authentication or webhook signature verification. Private ForwardTcp
-continues to retain the logical `media.internal:8802` authority.
-
 ### Media event completion and callback ingress
 
-For the signed callback gate, replace the fake-only configuration with the
-reviewed real provider origin, API-only credential binding, permitted output hosts
-and actual webhook signing secret in the existing trusted service configuration.
-Keep API credentials off output requests. Set Media's non-secret settings:
-
-```sh
-VEOVEO_PUBLIC_ORIGIN=https://veoveo.example.com
-VEOVEO_ALLOW_LOOPBACK_HOSTS=true
-```
-
-Keep `VEOVEO_PUBLIC_BASE_URL=http://media.internal:8802`. Public origin selects
-Events completion; absence selects status checks, with no automatic fallback.
-Expose Media through its existing native service ingress:
-
-```sh
-openshell service expose --workspace vv-services media 8802 http \
-  --authorization-mode bearer-passthrough
-```
-
-Configure the existing tunnel to route only
-`/media/operations/{operation_id}/{token}` to this service; the service accepts
-POST on that route. Use verified native TLS
-`originServerName=vv-services--media--http.openshell.localhost` and
-`httpHostHeader=vv-services--media--http.openshell.localhost:17670`; the relay
-sends `Host: 127.0.0.1:8802`, hence the explicit loopback allowance. Do not publicly
-route Media MCP, fixture controls or arbitrary service paths. Preserve the callback
-path and signature headers/body; never record its bearer token in logs. The adapter
-currently sends legacy `webhook`, paired with its existing v3 signature verifier;
-do not switch only the parameter to `standard_webhook`.
+For the signed callback gate, configure the reviewed provider origin, API-only
+credential binding, permitted output hosts and actual webhook signing secret in
+the existing trusted service configuration. Set `MEDIA_COMPLETION=webhook` and
+keep `VEOVEO_PUBLIC_BASE_URL=http://media.internal:8802`. Hub routes the callback
+through the deployment's registered HTTPS public base, under
+`/instances/{deployment}/media/operations/{operation_id}/{token}`. Keep API
+credentials off output requests and callback tokens out of logs. The adapter
+uses `webhook` with its v3 signature verifier. The fake-provider baseline uses
+`MEDIA_COMPLETION=status-checks`.
 
 Verify accepted signed callback receipt and generation operation completion
 `events` with zero generation status checks. Billing's separate checks remain
@@ -397,8 +352,7 @@ binding; the proxy forwards the signed method, Host, path/query, headers and bod
 unchanged. The embedding runtime passes TLS through to the host. Replace the Mac's
 `host.openshell.internal:9000` byte-route selection; do not grant a broad HTTPS
 endpoint or attach an application/provider credential to signed storage requests.
-The `/artifacts/` route preserves the **public Host**, unlike Hub's route and
-Media's service ingress; its TLS origin-server name must match the S3 listener
+The `/artifacts/` route preserves the **public Host**, unlike Hub's route; its TLS origin-server name must match the S3 listener
 certificate.
 
 Qualify an actual signed upload/download from both the Linux workload and the Mac,

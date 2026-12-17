@@ -451,6 +451,19 @@ database grant verifies against the platform roots like every server's. Choose a
 UUIDv7 deployment ID for console, as for each registering server, and keep it in
 `private.toml` (`[sandbox."vv-services/console".environment] VEOVEO_DEPLOYMENT_ID`).
 
+An installation administrator with `console.logs.read` can open
+`/apps/console/logs` on the Hub. Its registered app origin serves VictoriaLogs' UI
+and read-only APIs through Console. The same policy still allows the Factory
+App's repository-scoped log query. The log store stays private and the existing
+Apps wildcard handles the UI's browser traffic.
+
+The Audit App at `/apps/console/audit` reads the Hub's audit ledger. The Hub
+binds it to the browser through `VEOVEO_AUDIT_VIEWER_APP`. The Console policy
+permits partition discovery, opening a view and paging records on the
+Computer profile. Admission requires the Audit App permission and the
+identity provider's administrator or auditor role.
+
+
 The installer imports console's registration profile in `vv-services` and creates
 its sandbox from `installation.toml`, but a provider holds a credential, so the
 operator creates each provider a platform sandbox attaches, after the `profiles` step
@@ -560,25 +573,17 @@ in this example) for both the fixture's advertised HTTPS origin and Media's
 connection port: an operator port-forward at `https://localhost:18443` therefore
 prints `:18443`. That operator-local display port is not the in-sandbox origin;
 keep the workload alias and exact policy port aligned with the gateway Service. The fixture's workload policy grants no outgoing
-callbacks; use status-check operation with Media's `VEOVEO_PUBLIC_ORIGIN` unset.
+callbacks. Use `MEDIA_COMPLETION=status-checks` for the fixture.
 This fixture produces synthetic data, not model inference or valid media proof.
 Its native process readiness does not prove Media registration or a Task result.
 No fixture image rebuild is required for these configuration inputs.
 
-Media with a real provider may complete its runs by the provider's webhooks instead.
-Its trusted configuration then sets `VEOVEO_PUBLIC_ORIGIN` to Hub's public origin and
-`VEOVEO_ALLOW_LOOPBACK_HOSTS=true`, since native HTTP ingress reaches it as
-`127.0.0.1:8802`, beside the provider's webhook secret. Declare Media's native
-service under its sandbox in `installation.toml`, which apply then exposes, and add
-the Media callback route of [tunnel-routes.yaml](tunnel-routes.yaml), which publishes
-only `/media/operations/{operation_id}/{token}`:
-
-```toml
-[[step.sandbox.service]]
-name = "http"
-port = 8802
-authorization = "bearer-passthrough"
-```
+Media with a real provider may complete its runs by signed webhooks. Set
+`MEDIA_COMPLETION=webhook` and configure the provider's webhook secret in trusted
+configuration. Media uses its HTTPS public base from Hub registration. Each callback
+goes through the existing Hub ingress under
+`/instances/{deployment}/media/operations/{operation_id}/{token}`. The installation
+needs no additional public route or Media service exposure.
 
 With an existing native Hub bearer/reference, verify registration and actual MCP
 routing without invoking a model:

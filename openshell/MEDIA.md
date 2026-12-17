@@ -194,7 +194,7 @@ openshell sandbox create --workspace vv-services --name media \
   /bin/sh -c 'set -a; . /etc/veoveo/media/provider.env; set +a; exec /usr/local/bin/veoveo-mcp-media'
 ```
 
-Keep `VEOVEO_PUBLIC_ORIGIN` unset. No Media service exposure is created: Hub reaches
+Use `MEDIA_COMPLETION=status-checks`. Hub reaches
 its logical endpoint over authenticated native ForwardTcp. [Media's policy](media.yaml)
 separates registration, metadata/JWKS, `/oauth/token`, and `/mcp/local` Artifact
 calls. The SDK upload path requires create/sign-parts/complete/abort tools and

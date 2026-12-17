@@ -205,7 +205,7 @@ policy = "kubernetes/policies/hub-computer-entra.example.yaml"
 providers = ["vv-hub-native-control"]
 driver_config = "kubernetes/hub-driver-config.json"
 restart_policy = "always"
-environment = { SSL_CERT_DIR = "/etc/veoveo/tls", VEOVEO_APPS_SANDBOX_ORIGIN = "https://sandbox.apps.veoveo.example.com", VEOVEO_CONTENT_ORIGIN = "https://veoveo-content.example.net" }
+environment = { SSL_CERT_DIR = "/etc/veoveo/tls", VEOVEO_APPS_SANDBOX_ORIGIN = "https://sandbox.apps.veoveo.example.com", VEOVEO_AUDIT_VIEWER_APP = "ui://console/audit", VEOVEO_CONTENT_ORIGIN = "https://veoveo-content.example.net" }
 command = ["/bin/sh", "-ec", "set -a; . /etc/veoveo/hub/hub.env; set +a; exec /usr/local/bin/veoveo-hub serve --allow-loopback-hosts"]
 [[step.sandbox.service]]
 name = "http"
@@ -267,7 +267,7 @@ policy = "kubernetes/policies/media.yaml"
 providers = ["vv-media-registration", "vv-media-generation"]
 driver_config = "kubernetes/media-driver-config.json"
 restart_policy = "always"
-environment = { VEOVEO_HUB_ISSUER = "https://veoveo.example.com", VEOVEO_PUBLIC_BASE_URL = "http://media.internal:8802", VEOVEO_PORT = "8802", VEOVEO_KEY_DIRECTORY = "/var/lib/veoveo/media/keys", MEDIA_PROVIDER_URL = "https://vv-services--media-provider--http.openshell.localhost:8080", SSL_CERT_DIR = "/etc/veoveo/tls" }
+environment = { VEOVEO_HUB_ISSUER = "https://veoveo.example.com", VEOVEO_PUBLIC_BASE_URL = "http://media.internal:8802", VEOVEO_PORT = "8802", VEOVEO_KEY_DIRECTORY = "/var/lib/veoveo/media/keys", MEDIA_PROVIDER_URL = "https://vv-services--media-provider--http.openshell.localhost:8080", MEDIA_COMPLETION = "status-checks", SSL_CERT_DIR = "/etc/veoveo/tls" }
 private_environment = ["VEOVEO_DEPLOYMENT_ID"]
 command = ["/bin/sh", "-c", "set -a; . /etc/veoveo/media/provider.env; set +a; exec /usr/local/bin/veoveo-mcp-media"]
 registers = "media"
