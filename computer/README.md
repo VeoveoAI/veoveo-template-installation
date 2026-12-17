@@ -30,8 +30,8 @@ deployment acceptance.
   [component-lock.json](../component-lock.json).
 - uv: `ghcr.io/astral-sh/uv`, pinned by digest in the [Dockerfile](Dockerfile), at
   `/usr/local/bin/uv` and `uvx`.
-- Hub SDK CLI: the `cli` target of the SDK's Dockerfile, an image holding only
-  `/usr/local/bin/veoveo-hub-sdk-cli`, which the Computer template mounts read-only
+- Veoveo CLI: the `cli` target of the SDK's Dockerfile, an image holding only
+  `/usr/local/bin/veoveo` with embedded Lore, which the Computer template mounts read-only
   beside Lore and the lock names the same way.
 - OpenCode: source commit `e3dd1a161397501c8414a61ecce3bc289b2c27e4` of the VeoveoAI fork,
   including runtime base paths, trusted-local-proxy admission, mount-scoped browser caches
@@ -289,12 +289,14 @@ sandbox's supervisor asks the gateway for the owner's token of that repository, 
 the gateway mints with the same client, and holds it until shortly before it expires;
 requests that name none carry the owner's token without a repository. The sandbox receives only the provider's
 placeholder in `LORE_ACCESS_TOKEN` and the owner's principal in `LORE_IDENTITY`,
-which the native Lore CLI reads; the proxy substitutes the token on the profile's
-inspected endpoint. No human token is copied to a factory or another Computer.
+which the `veoveo lore` commands and the standalone Lore CLI read. The proxy substitutes
+the token on the profile's inspected endpoint for either exact mounted path. No human token is copied to a factory or another Computer.
 
 An operator's native exec session need not inherit the workload's environment.
-Check Lore from the Computer's OpenCode shell, which inherits `HOME` and both
-variables.
+Check the client from the Computer's OpenCode shell, which inherits `HOME` and both
+variables. Use `veoveo tools` for the Hub connection and `veoveo lore repositories`
+for its repository catalog. An assigned repository can be cloned by ID with
+`veoveo lore clone <repository-id> <directory>`.
 
 The Hub's own skills, [skills/](skills/), are the Computer's guidance: `computer` (what
 the Computer provides, its home, the Hub CLI, signed transfers and its version), `lore`

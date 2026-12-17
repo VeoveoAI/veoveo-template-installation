@@ -1,8 +1,8 @@
 # Kubernetes Service inputs; preserve exact native rules and provider bindings.
 # Lore's endpoint and credential come from the attached computer-lore provider of
 # the global vv-lore profile, whose inspected endpoint substitutes the owner's token.
-# Lore and the Hub SDK CLI are the read-only image volumes of computer-driver-config.json.
-# The hub rule admits the owner's MCP endpoint for OpenCode, for the mounted Hub SDK CLI,
+# The standalone Lore and veoveo executables are on read-only image volumes.
+# The hub rule admits the owner's MCP endpoint for OpenCode, for the mounted veoveo CLI,
 # whose bearer is the same COMPUTER_HUB_REFERENCE placeholder, and for veoveo-n8n-computer,
 # the one program that calls the Hub and the model for n8n; the model rule admits OpenCode
 # and veoveo-n8n-computer. n8n's own node gets no credential rule. The internet rule is the factory's open internet access, for any
@@ -60,8 +60,59 @@ network_policies:
           method: tasks/cancel
     binaries:
     - path: /usr/local/bin/opencode
-    - path: /opt/veoveo/hub-sdk-cli/usr/local/bin/veoveo-hub-sdk-cli
+    - path: /opt/veoveo/hub-sdk-cli/usr/local/bin/veoveo
     - path: /usr/local/bin/veoveo-n8n-computer
+  lore_identity:
+    # Native browser device sign-in uses public issuer routes. The owner opens
+    # the approval URL in their browser. This rule substitutes no credential.
+    endpoints:
+    - host: veoveo.example.com
+      port: 443
+      path: /oauth/.well-known/openid-configuration
+      protocol: rest
+      enforcement: enforce
+      rules:
+      - allow:
+          method: GET
+          path: /oauth/.well-known/openid-configuration
+    - host: veoveo.example.com
+      port: 443
+      path: /oauth/device_authorization
+      protocol: rest
+      enforcement: enforce
+      rules:
+      - allow:
+          method: POST
+          path: /oauth/device_authorization
+    - host: veoveo.example.com
+      port: 443
+      path: /oauth/token
+      protocol: rest
+      enforcement: enforce
+      rules:
+      - allow:
+          method: POST
+          path: /oauth/token
+    - host: veoveo.example.com
+      port: 443
+      path: /oauth/revoke
+      protocol: rest
+      enforcement: enforce
+      rules:
+      - allow:
+          method: POST
+          path: /oauth/revoke
+    - host: veoveo.example.com
+      port: 443
+      path: /oauth/jwks.json
+      protocol: rest
+      enforcement: enforce
+      rules:
+      - allow:
+          method: GET
+          path: /oauth/jwks.json
+    binaries:
+    - path: /opt/veoveo/hub-sdk-cli/usr/local/bin/veoveo
   hub_computer:
     # The Computer's own status, restart, previous version, keep-on and stop, for any
     # program in it: the proxy puts the owner's Hub token in place of the

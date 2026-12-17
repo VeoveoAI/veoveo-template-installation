@@ -6,16 +6,20 @@ description: "Use whenever work depends on this private Computer: what it provid
 # This Computer
 
 This private Computer provides OpenCode, the configured Hub MCP connection, the
-native Lore CLI and the Hub CLI `veoveo-hub-sdk-cli`. Hub supplies authorized platform
+`veoveo` CLI for Hub and Lore, and the standalone Lore CLI. Hub supplies authorized platform
 tools, branch selection and the owner's Lore access; Lore owns source repositories and
 their authorization.
 
-From a shell or a script, `veoveo-hub-sdk-cli tools` lists the same Hub tools as the
-owner and `veoveo-hub-sdk-cli call <tool> '<JSON arguments>'` calls one, waiting for a
+From a shell or a script, `veoveo tools` lists the same Hub tools as the
+owner and `veoveo call <tool> '<JSON arguments>'` calls one, waiting for a
 Task-backed tool to end; `resources`, `prompts` and `read <uri>` work the same way and
 `--json` prints JSON, with a result's `_meta`, such as the Task a write started, which
-`veoveo-hub-sdk-cli tasks get <task-id>` follows. It needs no flags or sign-in: the proxy
-supplies the owner's Hub token. Its `login`, `logout` and `ask` do not apply here.
+`veoveo tasks get <task-id>` follows. It needs no flags or sign-in: the proxy
+supplies the owner's Hub token. `veoveo lore repositories` lists readable repositories
+and `veoveo factory list` shows the owner's Factory view. `veoveo computer status`
+shows this Computer's status. `veoveo --non-interactive --json login`
+verifies the current Hub credential without opening a login flow. Agent commands can
+use `--non-interactive --json` for structured results without browser approval.
 
 ## Home and publication
 

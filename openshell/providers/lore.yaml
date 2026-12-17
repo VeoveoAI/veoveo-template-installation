@@ -4,9 +4,9 @@
 # that repository (scope lore-repo-<id>), which Hub issues from the owner's grants, own and
 # through groups; a request that names none carries the owner's token without a
 # repository. Lore decides what each call may do. Factory
-# instances use factory-lore.yaml, which admits only reads. Lore's command line, mounted read-only from the Lore
-# image at /opt/veoveo/lore, reads the placeholder from LORE_ACCESS_TOKEN; only that
-# binary receives the credential. Replace veoveo.example.com with Hub's host.
+# instances use factory-lore.yaml, which admits only reads. The mounted veoveo and
+# standalone Lore binaries read the placeholder from LORE_ACCESS_TOKEN. The proxy
+# substitutes credentials only for these binaries at the inspected Lore endpoint. Replace veoveo.example.com with Hub's host.
 id: vv-lore
 display_name: Lore access as a person
 credentials:
@@ -38,3 +38,4 @@ endpoints:
       - allow: {method: POST, path: /**}
 binaries:
   - /opt/veoveo/lore/usr/local/bin/lore
+  - /opt/veoveo/hub-sdk-cli/usr/local/bin/veoveo

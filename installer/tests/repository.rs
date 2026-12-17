@@ -12,6 +12,135 @@ fn repository() -> &'static Path {
 }
 
 #[test]
+fn the_mounted_veoveo_binary_has_computer_hub_and_lore_access() {
+    use veoveo_installer::{
+        declaration::StepKind,
+        openshell::{declared_policy, declared_profile},
+    };
+
+    const VEOVEO: &str = "/opt/veoveo/hub-sdk-cli/usr/local/bin/veoveo";
+    const LORE: &str = "/opt/veoveo/lore/usr/local/bin/lore";
+    let read = |file: &str| std::fs::read_to_string(repository().join(file)).unwrap();
+    let computer = declared_policy(&read("kubernetes/policies/computer-v1.yaml")).unwrap();
+    let hub = &computer["network_policies"]["hub"];
+    assert!(
+        hub["binaries"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|binary| binary["path"] == VEOVEO)
+    );
+    assert_eq!(hub["endpoints"][0]["path"], "/mcp/computer");
+    assert_eq!(
+        hub["endpoints"][0]["credential_binding"]["provider"],
+        "computer-hub"
+    );
+
+    let identity = &computer["network_policies"]["lore_identity"];
+    assert_eq!(identity["binaries"], serde_json::json!([{"path": VEOVEO}]));
+    let endpoints = identity["endpoints"].as_array().unwrap();
+    let expected = [
+        ("GET", "/oauth/.well-known/openid-configuration"),
+        ("POST", "/oauth/device_authorization"),
+        ("POST", "/oauth/token"),
+        ("POST", "/oauth/revoke"),
+        ("GET", "/oauth/jwks.json"),
+    ];
+    assert_eq!(endpoints.len(), expected.len());
+    for (method, path) in expected {
+        let endpoint = endpoints
+            .iter()
+            .find(|endpoint| endpoint["path"] == path)
+            .unwrap();
+        assert_eq!(endpoint["host"], hub["endpoints"][0]["host"]);
+        assert_eq!(endpoint["port"], 443);
+        assert_eq!(endpoint["protocol"], "rest");
+        assert_eq!(endpoint["enforcement"], "enforce");
+        assert!(endpoint["credential_binding"].is_null());
+        assert_eq!(
+            endpoint["rules"],
+            serde_json::json!([{"allow": {"method": method, "path": path}}])
+        );
+    }
+
+    let lore = declared_profile(&read("openshell/providers/lore.yaml")).unwrap();
+    assert_eq!(lore["id"], "vv-lore");
+    assert_eq!(
+        lore["credentials"][0]["env_vars"],
+        serde_json::json!(["LORE_ACCESS_TOKEN"])
+    );
+    let binaries = lore["binaries"].as_array().unwrap();
+    assert_eq!(binaries.len(), 2);
+    assert!(
+        binaries
+            .iter()
+            .any(|binary| binary.as_str() == Some(VEOVEO))
+    );
+    assert!(binaries.iter().any(|binary| binary.as_str() == Some(LORE)));
+
+    let declaration = Declaration::read(repository()).unwrap();
+    let template = declaration
+        .steps
+        .iter()
+        .find_map(|step| match &step.kind {
+            StepKind::Templates(templates) => templates
+                .iter()
+                .find(|template| template.name == "computer-v1"),
+            _ => None,
+        })
+        .unwrap();
+    assert_eq!(template.image.as_deref(), Some("computer"));
+    assert_eq!(template.environment["VEOVEO_CLI_PROFILE"], "computer");
+    assert_eq!(
+        template.environment["VEOVEO_CLI_BEARER_ENV"],
+        "COMPUTER_HUB_REFERENCE"
+    );
+    assert_eq!(
+        template.environment["VEOVEO_CLI_HUB"],
+        format!("https://{}", hub["endpoints"][0]["host"].as_str().unwrap())
+    );
+    assert_eq!(
+        template.environment["VEOVEO_LORE_REMOTE"],
+        format!(
+            "grpcs://{}:{}",
+            lore["endpoints"][0]["host"].as_str().unwrap(),
+            lore["endpoints"][0]["port"].as_u64().unwrap()
+        )
+    );
+    let driver: serde_json::Value = serde_json::from_str(&read(
+        template.driver_config.as_ref().unwrap().to_str().unwrap(),
+    ))
+    .unwrap();
+    let driver = &driver["kubernetes"];
+    assert!(
+        driver["volumes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|volume| volume["name"] == "hub-sdk-cli"
+                && volume["image"]["reference"] == "@image:hub-sdk-cli@")
+    );
+    assert!(
+        driver["containers"]["agent"]["volume_mounts"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|mount| mount["name"] == "hub-sdk-cli"
+                && mount["mount_path"] == "/opt/veoveo/hub-sdk-cli"
+                && mount["read_only"] == true)
+    );
+
+    let factory = declared_profile(&read("openshell/providers/factory-lore.yaml")).unwrap();
+    assert!(
+        factory["binaries"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|binary| binary.as_str() != Some(VEOVEO))
+    );
+}
+
+#[test]
 fn the_declaration_names_files_that_exist() {
     let declaration = Declaration::read(repository()).unwrap();
     assert!(!declaration.steps.is_empty());
