@@ -1,5 +1,7 @@
 //! Planning every declared step in order, each through its owner's interface.
 
+use std::io::IsTerminal as _;
+
 use anyhow::{Result, bail};
 
 use crate::{
@@ -92,11 +94,11 @@ pub fn changes_hub(inputs: &Inputs, step: &Step) -> bool {
 
 impl Connections {
     /// Connects to the owners the steps need.
-    pub async fn open(inputs: &Inputs, steps: &[&Step]) -> Self {
+    pub async fn open(inputs: &Inputs, steps: &[&Step], interactive: bool) -> Self {
         let needs = Needs::of_steps(inputs, steps);
         let cluster = if needs.cluster {
             Some(
-                kubernetes::connect(inputs.private.kubernetes.context.as_deref())
+                kubernetes::connect(inputs.private.kubernetes.context.as_deref(), interactive)
                     .await
                     .map(Cluster::new)
                     .map_err(|error| format!("{error:#}")),
@@ -110,7 +112,7 @@ impl Connections {
                 .and_then(|cluster| cluster.as_ref().ok())
                 .map(Cluster::client);
             Some(
-                openshell::connect(inputs, existing)
+                openshell::connect(inputs, existing, interactive)
                     .await
                     .map_err(|error| format!("{error:#}")),
             )
@@ -157,9 +159,22 @@ pub fn selected<'a>(inputs: &'a Inputs, only: &[String]) -> Result<Vec<(usize, &
 
 /// Plans the steps named in `only`, or every step. It changes nothing.
 pub async fn plan(inputs: &Inputs, only: &[String]) -> Result<(Plan, Connections)> {
+    plan_with_interaction(
+        inputs,
+        only,
+        std::io::stdin().is_terminal() && std::io::stdout().is_terminal(),
+    )
+    .await
+}
+
+pub async fn plan_with_interaction(
+    inputs: &Inputs,
+    only: &[String],
+    interactive: bool,
+) -> Result<(Plan, Connections)> {
     let steps = selected(inputs, only)?;
     let refs: Vec<&Step> = steps.iter().map(|(_, step)| *step).collect();
-    let mut connections = Connections::open(inputs, &refs).await;
+    let mut connections = Connections::open(inputs, &refs, interactive).await;
     let mut planned = Vec::with_capacity(steps.len());
     for (position, step) in steps {
         planned.push(plan_step(inputs, position, step, &mut connections).await);

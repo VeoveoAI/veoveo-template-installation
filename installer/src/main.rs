@@ -185,7 +185,12 @@ async fn run(cli: Cli) -> Result<ExitCode> {
     };
     match &cli.command {
         Command::Plan { steps } => {
-            let (plan, _) = run::plan(&inputs()?, steps).await?;
+            let inputs = inputs()?;
+            let (plan, _) = if cli.json {
+                run::plan_with_interaction(&inputs, steps, false).await?
+            } else {
+                run::plan(&inputs, steps).await?
+            };
             let report = Report::plan(&plan);
             if cli.json {
                 report.print(true)?;

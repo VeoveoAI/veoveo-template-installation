@@ -67,7 +67,10 @@ failed pressure check on the affected node and restore capacity or readiness; fo
 a registry or BuildKit failure, inspect the declared Service and its ready workload.
 A passing snapshot does not reserve capacity. Both commands make no installation
 changes and never start interactive approval. Existing identity clients may perform
-their normal credential refresh. JSON checks contain safe fixed categories, sorted
+their normal credential refresh. Kubernetes diagnostics and redirected or JSON plans
+honor the exec credential provider's noninteractive contract in memory. If the
+provider requires operator interaction, sign in before retrying diagnostics. Third-party
+credential executables must honor that native contract. JSON checks contain safe fixed categories, sorted
 node indices and numeric measurements, with no credentials or raw owner responses.
 They exit `0` when required checks pass and `1` otherwise.
 

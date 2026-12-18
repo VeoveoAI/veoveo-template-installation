@@ -664,6 +664,14 @@ values. The native clients can renew existing sessions during a read. The Hub
 SDK retains a rotated grant under its normal lock. The installer uses an
 OpenShell refresh in memory.
 
+Kubernetes diagnostics and a plan with redirected input or output use the selected
+kubeconfig in memory with the exec credential plugin's `interactiveMode` set to
+`Never`. If a provider expressly requires an interactive session, a noninteractive
+invocation declines that provider with a sign-in remedy. An interactive operator plan
+can still use the configured provider behavior. A third-party executable must honor
+Kubernetes' noninteractive credential contract; the installer does not implement
+its own credential process or browser flow.
+
 The OpenShell SDK uses the configured endpoint first. When the operator's
 local HTTPS gateway has no listener, the installer can open a Kubernetes
 port-forward to the declared OpenShell Service's ready gRPC backend for

@@ -73,7 +73,11 @@ pub enum Route {
 
 /// Connects as the operator's OpenShell CLI sign-in. An expired access token is
 /// renewed with the stored refresh token in memory; the CLI's files are not changed.
-pub async fn connect(inputs: &Inputs, cluster: Option<kube::Client>) -> Result<Gateway> {
+pub async fn connect(
+    inputs: &Inputs,
+    cluster: Option<kube::Client>,
+    interactive: bool,
+) -> Result<Gateway> {
     let access = inputs
         .private
         .openshell
@@ -140,7 +144,10 @@ pub async fn connect(inputs: &Inputs, cluster: Option<kube::Client>) -> Result<G
             }
             let cluster = match cluster {
                 Some(client) => client,
-                None => kubernetes::connect(inputs.private.kubernetes.context.as_deref()).await?,
+                None => {
+                    kubernetes::connect(inputs.private.kubernetes.context.as_deref(), interactive)
+                        .await?
+                }
             };
             let client = openshell_forward::connect(inputs, cluster, &config).await?;
             (client, Route::KubernetesPortforward)
@@ -191,7 +198,18 @@ async fn fresh_token(
         .with_scopes(scopes.unwrap_or_default().split_whitespace());
     let output = tokio::time::timeout(Duration::from_secs(15), refresh_token(&input))
         .await?
-        .context("the OpenShell sign-in could not be renewed")?;
+        .map_err(|error| {
+            // The pinned SDK does not always distinguish a refused refresh from a
+            // transport failure. Avoid treating an unknown refresh as a dead sign-in.
+            let code = if error.retryable() {
+                Code::Unreachable
+            } else {
+                Code::Unreadable
+            };
+            anyhow::Error::new(error)
+                .context(code)
+                .context("the OpenShell sign-in could not be renewed")
+        })?;
     Ok((output.access_token, output.expires_at))
 }
 

@@ -311,7 +311,24 @@ impl Report {
                         "  {available} bytes available; {required} bytes required (eviction threshold, minimum reclaim and peak estimate)"
                     );
                 }
-                let remedy = check.code.remedy();
+                let remedy = match (check.name, check.code) {
+                    (Name::OpenShell, Code::Missing | Code::Unauthenticated) => {
+                        "Verify the configured OpenShell gateway profile and operator sign-in."
+                    }
+                    (Name::Hub, Code::Unauthenticated) => {
+                        "Verify the operator's Hub administrator grant with veoveo-installer login when a human can approve it."
+                    }
+                    (Name::OpenShell, Code::Unreadable) => {
+                        "Check the gateway configuration, connectivity and existing sign-in or token refresh."
+                    }
+                    (
+                        Name::Registry | Name::Buildkit,
+                        Code::Missing | Code::NotReady | Code::Unreachable,
+                    ) => {
+                        "Inspect the declared Service and its workload readiness before starting a build."
+                    }
+                    _ => check.code.remedy(),
+                };
                 if !remedy.is_empty() {
                     println!("  {remedy}");
                 }
@@ -533,7 +550,7 @@ async fn tool(program: &str, arguments: &[&str], missing: Code) -> Result<()> {
 }
 
 async fn cluster(inputs: &Inputs) -> Result<Client> {
-    let client = kubernetes::connect(inputs.private.kubernetes.context.as_deref()).await?;
+    let client = kubernetes::connect(inputs.private.kubernetes.context.as_deref(), false).await?;
     // A protected list verifies the actual Kubernetes credentials and RBAC; building
     // a kubeconfig client or calling an unauthenticated health route does not.
     Api::<Node>::all(client.clone())
@@ -543,7 +560,7 @@ async fn cluster(inputs: &Inputs) -> Result<Client> {
 }
 
 async fn gateway(inputs: &Inputs, cluster: Option<Client>) -> Result<(openshell::Route, Code)> {
-    let gateway = openshell::connect(inputs, cluster).await?;
+    let gateway = openshell::connect(inputs, cluster, false).await?;
     let result = bounded(READ_LIMIT, async {
         ensure!(gateway.health == ServiceStatus::Healthy, Code::Unhealthy);
         let identity = gateway
@@ -707,7 +724,7 @@ async fn nodes(client: Client, peak: u64) -> Vec<Check> {
                 .collect();
         }
     };
-    nodes.sort_by_key(ResourceExt::name_any);
+    nodes.sort_by_key(|node| node.name_any());
     let mut checks = Vec::new();
     let mut node_count = Check::new(Name::Nodes, Code::Ok, started);
     node_count.node_count = u32::try_from(nodes.len()).ok();
