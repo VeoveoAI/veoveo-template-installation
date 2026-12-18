@@ -205,7 +205,7 @@ policy = "kubernetes/policies/hub-computer-entra.example.yaml"
 providers = ["vv-hub-native-control"]
 driver_config = "kubernetes/hub-driver-config.json"
 restart_policy = "always"
-environment = { SSL_CERT_DIR = "/etc/veoveo/tls", VEOVEO_APPS_SANDBOX_ORIGIN = "https://sandbox.apps.veoveo.example.com", VEOVEO_AUDIT_VIEWER_APP = "ui://console/audit", VEOVEO_CONTENT_ORIGIN = "https://veoveo-content.example.net" }
+environment = { SSL_CERT_DIR = "/etc/veoveo/tls", VEOVEO_APPS_SANDBOX_ORIGIN = "https://sandbox.apps.veoveo.example.com", VEOVEO_AUDIT_VIEWER_APP = "ui://console/audit", VEOVEO_ACTORS_VIEWER_APP = "ui://console/actors", VEOVEO_TASKS_VIEWER_APP = "ui://console/tasks", VEOVEO_USAGE_VIEWER_APP = "ui://console/usage", VEOVEO_OVERVIEW_VIEWER_APP = "ui://console/overview", VEOVEO_CONTENT_ORIGIN = "https://veoveo-content.example.net" }
 command = ["/bin/sh", "-ec", "set -a; . /etc/veoveo/hub/hub.env; set +a; exec /usr/local/bin/veoveo-hub serve --allow-loopback-hosts"]
 [[step.sandbox.service]]
 name = "http"

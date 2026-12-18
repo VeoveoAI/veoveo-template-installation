@@ -168,6 +168,38 @@ network_policies:
       - allow: {method: GET, path: /admin/computer/console/audit/records}
     binaries:
     - path: /usr/local/bin/veoveo-mcp-console
+  hub_operational_viewers:
+    endpoints:
+    - host: veoveo.example.com
+      port: 443
+      path: /admin/computer/console/actors
+      protocol: rest
+      enforcement: enforce
+      rules:
+      - allow: {method: GET, path: /admin/computer/console/actors}
+    - host: veoveo.example.com
+      port: 443
+      path: /admin/computer/console/tasks
+      protocol: rest
+      enforcement: enforce
+      rules:
+      - allow: {method: GET, path: /admin/computer/console/tasks}
+    - host: veoveo.example.com
+      port: 443
+      path: /admin/computer/console/usage
+      protocol: rest
+      enforcement: enforce
+      rules:
+      - allow: {method: GET, path: /admin/computer/console/usage}
+    - host: veoveo.example.com
+      port: 443
+      path: /admin/computer/console/overview
+      protocol: rest
+      enforcement: enforce
+      rules:
+      - allow: {method: GET, path: /admin/computer/console/overview}
+    binaries:
+    - path: /usr/local/bin/veoveo-mcp-console
   database:
     endpoints:
     - host: veoveo-postgres-rw.veoveo-system.svc.cluster.local
