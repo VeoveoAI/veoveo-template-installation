@@ -5,7 +5,9 @@
 
 pub mod action;
 pub mod apply;
+mod capacity;
 pub mod declaration;
+pub mod diagnostics;
 pub mod difference;
 pub mod helm;
 pub mod hub;
@@ -13,6 +15,7 @@ pub mod identity;
 pub mod inputs;
 pub mod kubernetes;
 pub mod openshell;
+mod openshell_forward;
 pub mod plan;
 pub mod private;
 pub mod run;

@@ -40,13 +40,44 @@ veoveo-installer --private ~/private plan [--step <name>]...
 Reads every declared piece from its owner and lists, in step order, what differs,
 what could not be read and what apply would do. It changes nothing. It exits `0` when
 everything was read and matches, `1` when it cannot plan at all, such as with an
-unreadable `private.toml`, and `2` otherwise. What it deliberately does not compare,
-such as a seed Job, counts as matching.
+unreadable `private.toml`, `2` for actual differences, `3` for unreadable, unusable
+or refused comparisons, and `4` for both differences and failed comparisons. What it
+deliberately does not compare, such as a seed Job, counts as matching unless an
+action remains. `--json` emits the typed action, outcome, step counts and safe codes.
 
 A template's release note is its `release_note` in `installation.toml`, compared like
 any other member. A template that differs from what runs but declares the note that runs
 is refused, since a new version needs its own note: write what it brings in
 `release_note`. A template that declares no note needs none.
+
+## Operator diagnostics
+
+```sh
+veoveo-installer --private ~/private doctor
+veoveo-installer --private ~/private --json preflight --peak-bytes 53687091200
+```
+
+`doctor` checks local tools, protected Kubernetes access, the OpenShell gateway's
+health and authenticated caller, and Hub's administrative read when declared.
+If the configured local HTTPS OpenShell listener is absent, it uses Kubernetes'
+native port-forward stream to the declared OpenShell Service with the same CA,
+TLS name and operator identity. A TLS or authorization failure stays a failure.
+The port-forward lasts only as long as the installer connection.
+
+`preflight` also checks node readiness and pressure, registry `/v2/` reachability,
+BuildKit readiness, and both node and image filesystem capacity from the kubelet's
+live thresholds and statistics. `--peak-bytes` adds the estimated peak new space
+needed; omitting it checks the current eviction and reclaim margin. Inspect a
+failed pressure check on the affected node and restore capacity or readiness; for
+a registry or BuildKit failure, inspect the declared Service and its ready workload.
+A passing snapshot does not reserve capacity. Both commands make no installation
+changes and never start interactive approval. Existing identity clients may perform
+their normal credential refresh. Kubernetes diagnostics and redirected or JSON plans
+honor the exec credential provider's noninteractive contract in memory. If the
+provider requires operator interaction, sign in before retrying diagnostics. Third-party
+credential executables must honor that native contract. JSON checks contain safe fixed categories, sorted
+node indices and numeric measurements, with no credentials or raw owner responses.
+They exit `0` when required checks pass and `1` otherwise.
 
 ## apply
 

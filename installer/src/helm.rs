@@ -124,7 +124,7 @@ fn layers(inputs: &Inputs, release: &HelmRelease) -> Result<(Layers, Vec<ValuesF
 }
 
 /// The release's values merged before the lock fills them.
-fn unfilled(inputs: &Inputs, release: &HelmRelease) -> Result<Value> {
+pub(crate) fn unfilled(inputs: &Inputs, release: &HelmRelease) -> Result<Value> {
     let mut layers = Vec::new();
     for file in &release.values {
         layers.push((file.display().to_string(), inputs.text(file)?));

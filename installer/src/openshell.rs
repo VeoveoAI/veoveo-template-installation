@@ -11,16 +11,17 @@ use openshell_sdk::{
     oidc::{RefreshTokenInput, refresh_token},
     raw::proto,
 };
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::{
     action::Action,
     declaration::{Profile, Sandbox, Service, Template},
+    diagnostics::Code,
     difference::{Difference, Path as ValuePath, compare, remove},
     inputs::Inputs,
+    kubernetes, openshell_forward,
     plan::{Item, State},
-    private::OpenShellAccess,
 };
 
 /// The template annotation that holds its version's release note, which
@@ -59,11 +60,30 @@ struct OidcTokenBundle {
 pub struct Gateway {
     pub endpoint: String,
     pub client: OpenShellClient,
+    pub route: Route,
+    pub health: openshell_sdk::ServiceStatus,
+}
+
+#[derive(Clone, Copy, Debug, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Route {
+    Configured,
+    KubernetesPortforward,
 }
 
 /// Connects as the operator's OpenShell CLI sign-in. An expired access token is
 /// renewed with the stored refresh token in memory; the CLI's files are not changed.
-pub async fn connect(access: &OpenShellAccess) -> Result<Gateway> {
+pub async fn connect(
+    inputs: &Inputs,
+    cluster: Option<kube::Client>,
+    interactive: bool,
+) -> Result<Gateway> {
+    let access = inputs
+        .private
+        .openshell
+        .as_ref()
+        .context(Code::Unauthenticated)
+        .context("private.toml names no OpenShell gateway sign-in ([openshell] gateway)")?;
     let home = match &access.config_home {
         Some(home) => home.clone(),
         None => std::env::var_os("XDG_CONFIG_HOME")
@@ -75,7 +95,15 @@ pub async fn connect(access: &OpenShellAccess) -> Result<Gateway> {
         .join("openshell")
         .join("gateways")
         .join(&access.gateway);
-    let metadata: GatewayMetadata = read_json(&directory.join("metadata.json"))?;
+    let metadata: GatewayMetadata =
+        read_json(&directory.join("metadata.json")).map_err(|error| {
+            let code = if missing_file(&error) {
+                Code::Missing
+            } else {
+                Code::InvalidConfiguration
+            };
+            error.context(code)
+        })?;
     let mut config = ClientConfig::new(metadata.gateway_endpoint.clone());
     let ca = directory.join("mtls").join("ca.crt");
     if ca.exists() {
@@ -84,7 +112,17 @@ pub async fn connect(access: &OpenShellAccess) -> Result<Gateway> {
     }
     if metadata.auth_mode.as_deref() == Some("oidc") {
         let bundle: OidcTokenBundle = read_json(&directory.join("oidc_token.json"))
-            .with_context(|| format!("gateway {} has no OpenShell sign-in", access.gateway))?;
+            .map_err(|error| {
+                let code = if missing_file(&error) {
+                    Code::Unauthenticated
+                } else {
+                    Code::InvalidConfiguration
+                };
+                error.context(code)
+            })
+            .with_context(|| {
+                format!("cannot read gateway {}'s OpenShell sign-in", access.gateway)
+            })?;
         let (token, expires_at) = fresh_token(bundle, metadata.oidc_scopes.as_deref()).await?;
         config.auth = Some(AuthConfig::Oidc {
             token,
@@ -92,21 +130,45 @@ pub async fn connect(access: &OpenShellAccess) -> Result<Gateway> {
             refresh: None,
         });
     }
-    let client = OpenShellClient::connect(config).await.with_context(|| {
-        format!(
-            "cannot reach the OpenShell gateway at {}",
-            metadata.gateway_endpoint
-        )
-    })?;
-    client.health().await.with_context(|| {
-        format!(
-            "the OpenShell gateway at {} does not answer",
-            metadata.gateway_endpoint
-        )
-    })?;
+    let (client, route) = match OpenShellClient::connect(config.clone()).await {
+        Ok(client) => (client, Route::Configured),
+        Err(error) => {
+            let error = anyhow::Error::new(error);
+            if !openshell_forward::local_https_refused(&config, &error) {
+                return Err(error).with_context(|| {
+                    format!(
+                        "cannot reach the OpenShell gateway at {}",
+                        metadata.gateway_endpoint
+                    )
+                });
+            }
+            let cluster = match cluster {
+                Some(client) => client,
+                None => {
+                    kubernetes::connect(inputs.private.kubernetes.context.as_deref(), interactive)
+                        .await?
+                }
+            };
+            let client = openshell_forward::connect(inputs, cluster, &config).await?;
+            (client, Route::KubernetesPortforward)
+        }
+    };
+    let health = tokio::time::timeout(Duration::from_secs(15), client.health())
+        .await??
+        .status;
     Ok(Gateway {
         endpoint: metadata.gateway_endpoint,
         client,
+        route,
+        health,
+    })
+}
+
+fn missing_file(error: &anyhow::Error) -> bool {
+    error.chain().any(|cause| {
+        cause
+            .downcast_ref::<std::io::Error>()
+            .is_some_and(|cause| cause.kind() == std::io::ErrorKind::NotFound)
     })
 }
 
@@ -129,16 +191,25 @@ async fn fresh_token(
     {
         return Ok((bundle.access_token, bundle.expires_at));
     }
-    let refresh = bundle.refresh_token.context(
+    let refresh = bundle.refresh_token.context(Code::Unauthenticated).context(
         "the OpenShell sign-in expired and holds no refresh token; sign in with the OpenShell CLI",
     )?;
     let input = RefreshTokenInput::new(refresh, bundle.issuer, bundle.client_id)
         .with_scopes(scopes.unwrap_or_default().split_whitespace());
-    let output = refresh_token(&input).await.map_err(|error| {
-        anyhow!(
-            "the OpenShell sign-in could not be renewed: {error}; sign in with the OpenShell CLI"
-        )
-    })?;
+    let output = tokio::time::timeout(Duration::from_secs(15), refresh_token(&input))
+        .await?
+        .map_err(|error| {
+            // The pinned SDK does not always distinguish a refused refresh from a
+            // transport failure. Avoid treating an unknown refresh as a dead sign-in.
+            let code = if error.retryable() {
+                Code::Unreachable
+            } else {
+                Code::Unreadable
+            };
+            anyhow::Error::new(error)
+                .context(code)
+                .context("the OpenShell sign-in could not be renewed")
+        })?;
     Ok((output.access_token, output.expires_at))
 }
 

@@ -222,6 +222,21 @@ n8n for Computers (`veoveo/n8n-computer`, veoveo-mcp-n8n's Dockerfile's `compute
 target, which the Computer image copies from), Computer, Artifact, Media, the Media
 fixture provider, Embedding and its runtime.
 Hub pushes environment images under `factory/`; registry cleanup touches only those.
+
+On an existing installation, run the [installer checks](../installer/README.md)
+from the installation checkout before a build or rollout. With the operator's
+`VEOVEO_INSTALLER_PRIVATE` set, include the expected peak growth in bytes for
+the build, including temporary layers and cache writes.
+
+```sh
+veoveo installation doctor
+veoveo installation preflight --peak-bytes "$PEAK_BYTES"
+```
+
+Resolve failed checks before proceeding. Repeat the capacity check if another
+build ran in the meantime. Initial bootstrap creates the services these checks
+need, so follow the bootstrap steps until they are available.
+
 The installer builds no image: build each by hand and push it from the build host
 through a port-forward, then put its digest in the lock. The `localhost:5000` push is
 the same content-addressed object that workloads and BuildKit name by the Service:

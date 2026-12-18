@@ -14,8 +14,10 @@ aws-lc-rs = "1.19.0"
 base64 = "0.23.1"
 clap = { version = "4.6.6", features = ["derive", "env"] }
 futures = "0.3.34"
+http = "1.5.0"
+hyper-util = { version = "0.1.21", features = ["tokio"] }
 k8s-openapi = { version = "0.28", default-features = false, features = ["latest"] }
-kube = { version = "4.2", default-features = false, features = ["client", "rustls-tls", "aws-lc-rs"] }
+kube = { version = "4.2", default-features = false, features = ["client", "rustls-tls", "aws-lc-rs", "ws"] }
 # OpenShell's native client, policy and profile crates share the reviewed protocol
 # revision; the coordinated gateway release is qualified before substrate apply.
 openshell-policy = { git = "https://github.com/VeoveoAI/OpenShell", rev = "76b521a0677b33e5e4c362ed947d3a0d6fde3276", version = "0.0.0" }
@@ -29,9 +31,10 @@ serde_json = "1.0.151"
 serde-saphyr = "0.0.29"
 sha2 = "0.11.0"
 similar = "2.7"
-tokio = { version = "1.53.1", features = ["macros", "process", "rt-multi-thread", "time", "fs"] }
+tokio = { version = "1.53.1", features = ["macros", "process", "rt-multi-thread", "time", "fs", "io-util"] }
 toml = "1.1"
 tonic = "0.14.6"
+tower = { version = "0.5.3", features = ["util"] }
 url = "2.5.9"
 uuid = { version = "1.25.0", features = ["v4"] }
 # The component lock, read with core's installation contract.

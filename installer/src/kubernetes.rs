@@ -12,7 +12,7 @@ use anyhow::{Context, Result, anyhow, bail};
 use kube::{
     Client,
     api::{Api, DeleteParams, DynamicObject, ListParams, Patch, PatchParams, PostParams},
-    config::{Config, KubeConfigOptions},
+    config::{AuthInfo, Config, ExecInteractiveMode, KubeConfigOptions},
     core::GroupVersionKind,
     discovery::{ApiCapabilities, ApiResource, Scope, pinned_kind},
 };
@@ -21,6 +21,7 @@ use serde_json::{Value, json};
 use crate::{
     action::Action,
     declaration::{ConfigMap, HubClaim, KubernetesObjects},
+    diagnostics::Code,
     difference::{Difference, compare, remove},
     inputs::Inputs,
     plan::{Item, State},
@@ -142,16 +143,30 @@ pub fn subject(object: &Value) -> String {
 }
 
 /// A Kubernetes API client from the kubeconfig, at its current or a named context.
-pub async fn connect(context: Option<&str>) -> Result<Client> {
+pub async fn connect(context: Option<&str>, interactive: bool) -> Result<Client> {
     let options = KubeConfigOptions {
         context: context.map(str::to_owned),
         cluster: None,
         user: None,
     };
-    let config = Config::from_kubeconfig(&options)
+    let mut config = Config::from_kubeconfig(&options)
         .await
         .context("cannot read the kubeconfig")?;
+    configure_exec(&mut config.auth_info, interactive)?;
     Client::try_from(config).context("cannot build a Kubernetes client")
+}
+
+/// Keep the stored kubeconfig intact. Kubernetes exec providers receive the
+/// noninteractive contract and no terminal input during unattended reads.
+fn configure_exec(auth: &mut AuthInfo, interactive: bool) -> Result<()> {
+    if interactive {
+        return Ok(());
+    }
+    if let Some(exec) = &mut auth.exec {
+        anyhow::ensure!(exec.interactive_mode != Some(ExecInteractiveMode::Always), anyhow::Error::new(Code::Unauthenticated).context("the Kubernetes exec credential provider requires an interactive operator session; sign in before running diagnostics"));
+        exec.interactive_mode = Some(ExecInteractiveMode::Never);
+    }
+    Ok(())
 }
 
 /// Compares declared objects with the cluster.
@@ -168,6 +183,10 @@ impl Cluster {
             kinds: HashMap::new(),
             namespaces: BTreeMap::new(),
         }
+    }
+
+    pub fn client(&self) -> Client {
+        self.client.clone()
     }
 
     /// Each declared object against the cluster, with the change apply makes: a
@@ -1052,5 +1071,34 @@ mod apply_tests {
         let now = chrono_now();
         assert_eq!(now.len(), "2026-10-25T07:00:00Z".len());
         assert!(now.ends_with('Z'));
+    }
+}
+
+#[cfg(test)]
+mod credential_tests {
+    use super::*;
+
+    #[test]
+    fn diagnostics_constrain_only_the_in_memory_exec_provider() {
+        let auth: AuthInfo = serde_json::from_value(json!({"exec":{"apiVersion":"client.authentication.k8s.io/v1","command":"fixture-provider","interactiveMode":"IfAvailable"}})).unwrap();
+        let mut unattended = auth.clone();
+        configure_exec(&mut unattended, false).unwrap();
+        assert_eq!(
+            unattended.exec.unwrap().interactive_mode,
+            Some(ExecInteractiveMode::Never)
+        );
+        assert_eq!(
+            auth.exec.as_ref().unwrap().interactive_mode,
+            Some(ExecInteractiveMode::IfAvailable)
+        );
+        let mut human = auth.clone();
+        human.exec.as_mut().unwrap().interactive_mode = Some(ExecInteractiveMode::Always);
+        configure_exec(&mut human, true).unwrap();
+        assert_eq!(
+            human.exec.as_ref().unwrap().interactive_mode,
+            Some(ExecInteractiveMode::Always)
+        );
+        let error = configure_exec(&mut human, false).unwrap_err();
+        assert_eq!(error.downcast_ref::<Code>(), Some(&Code::Unauthenticated));
     }
 }
