@@ -441,8 +441,12 @@ redirects nothing, but the registry's authentication stays open.
 The Hub installation sets `VEOVEO_AUDIT_VIEWER_APP` to the exact Audit App URI
 `ui://console/audit`. This admits installation administrators and auditors
 through their existing browser sessions for partition discovery, view receipts
-and record reads. The browser proof names Console's installed deployment
-and each read rechecks the App grant. The Console OpenShell policy admits
+and record reads when they hold the exact permission `console.audit.read` through
+the installation's grants. A dedicated audit-only role permits Read with the
+Sensitive and Administer risks and names only that permission. The identity
+provider's app role and the Hub's installation grant are independent requirements.
+The browser proof names Console's installed deployment and each read rechecks
+the App grant. The Console OpenShell policy admits
 only those three audit routes on the Computer profile. OAuth scope remains
 the authority for programmatic audit access.
 

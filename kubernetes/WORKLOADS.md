@@ -465,8 +465,20 @@ Apps wildcard handles the UI's browser traffic.
 The Audit App at `/apps/console/audit` reads the Hub's audit ledger. The Hub
 binds it to the browser through `VEOVEO_AUDIT_VIEWER_APP`. The Console policy
 permits partition discovery, opening a view and paging records on the
-Computer profile. Admission requires the Audit App permission and the
-identity provider's administrator or auditor role.
+Computer profile. Admission requires the Hub permission `console.audit.read`
+and the identity provider's `administrator` or `auditor` app role. To give a person
+only Audit access, define an installation role with Read access, the Sensitive
+and Administer risks, and the exact permitted name:
+
+```json
+{"name":"audit-reader","access":["read"],"risks":["sensitive","administer"],"permissions":["console.audit.read"]}
+```
+
+Assign this role explicitly to the intended principals or their group in the
+trusted catalog, and assign the corresponding identity provider's app role.
+That permission list grants Audit alone. Grant `console.logs.read` separately
+when installation-wide operational logs are needed. Keep broader `admin` and
+tenant-wide grants for their own intended roles.
 
 
 The installer imports console's registration profile in `vv-services` and creates
