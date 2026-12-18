@@ -450,6 +450,28 @@ the App grant. The Console OpenShell policy admits
 only those three audit routes on the Computer profile. OAuth scope remains
 the authority for programmatic audit access.
 
+The four Console explorers use separate browser grants. Each setting in the
+Hub environment identifies one registered App. The resource and its linked
+tool require the same permission. Each requires Read access and the
+Sensitive risk. An explicit permission list can grant just the desired
+pages. An existing role that allows only Audit stays limited to Audit.
+
+| Hub setting | Registered App | Read permission |
+|---|---|---|
+| `VEOVEO_ACTORS_VIEWER_APP` | `ui://console/actors` | `console.actors.read` |
+| `VEOVEO_TASKS_VIEWER_APP` | `ui://console/tasks` | `console.tasks.read` |
+| `VEOVEO_USAGE_VIEWER_APP` | `ui://console/usage` | `console.usage.read` |
+| `VEOVEO_OVERVIEW_VIEWER_APP` | `ui://console/overview` | `console.overview.read` |
+
+Console reaches only the four corresponding read endpoints under
+`/admin/computer/console/` in addition to its existing routes. The Hub
+checks the selected installed deployment, signed App identity, live browser
+session and current permission on each request. A personal view stays with
+its caller. Tenant-wide reads also require the administrator role and a
+successful administrative read decision. A link to another App gives
+no access to it. The installation retains its existing grants and keeps
+the audit ledger and log store under their separate access policies.
+
 A factory instance reads Lore and never writes to it. Its Lore token is the latest
 pusher's, with that person's grants, and the branch's code runs beside it: with write
 access, code an earlier push planted would act with a later pusher's rights. So Hub's

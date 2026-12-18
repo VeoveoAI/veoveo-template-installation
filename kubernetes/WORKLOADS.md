@@ -462,6 +462,24 @@ and read-only APIs through Console. The same policy still allows the Factory
 App's repository-scoped log query. The log store stays private and the existing
 Apps wildcard handles the UI's browser traffic.
 
+Overview, Actors, Tasks and Usage open from Home or at
+`/apps/console/overview`, `/apps/console/actors`, `/apps/console/tasks`
+and `/apps/console/usage`. The [installation design](../DESIGN.md)
+lists the four App settings and permissions. Use the matching Console
+policy when updating the Hub environment and Console image. A browser
+reader can follow links between Apps they are permitted to open. Verify
+individual and tenant scope separately. Keep current assignments intact
+when applying the service changes.
+
+For a role limited to these four Apps, specify the individual permissions
+in the trusted catalog. This example grants the personal views. Tenant
+access still requires the identity provider's administrator role and the
+Hub's administrative read decision.
+
+```json
+{"name":"console-reader","access":["read"],"risks":["sensitive"],"permissions":["console.overview.read","console.actors.read","console.tasks.read","console.usage.read"]}
+```
+
 The Audit App at `/apps/console/audit` reads the Hub's audit ledger. The Hub
 binds it to the browser through `VEOVEO_AUDIT_VIEWER_APP`. The Console policy
 permits partition discovery, opening a view and paging records on the
