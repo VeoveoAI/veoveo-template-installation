@@ -504,6 +504,12 @@ owns: the Computer, Lore, and contracts or host behavior that span servers. A se
 tools are taught by that server's own skills, which reach the agent through discovery,
 so these name no server, server tool or server skill.
 
+The [knowledge skill](computer/skills/knowledge/SKILL.md) covers two independent
+contracts. A client can [find a record](https://github.com/VeoveoAI/veoveo-hub-sdk/blob/main/crates/veoveo-hub-sdk/DESIGN.md#knowledge)
+and can [read its description](https://github.com/VeoveoAI/veoveo-hub-sdk/blob/main/crates/veoveo-hub-sdk/DESIGN.md#ontology)
+when the owner advertises one. The skill teaches clients to follow the current
+caller's links and verify the subject and direction of each relationship.
+
 The immutable Computer configuration opts into OpenCode's native verified MCP
 skills with `experimental.mcp_skills`. Its per-server `skills.approved` policy
 accepts an exact SKILL.md URI or a trailing-slash URI prefix. The Hub server's
