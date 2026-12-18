@@ -34,6 +34,7 @@ use veoveo_types::ScopeName;
 use crate::{
     action::Action,
     declaration::{Hub, HubClaim, Sandbox},
+    diagnostics::Code,
     difference::{Difference, Path as ValuePath, compare, remove},
     inputs::Inputs,
     openshell::Gateway,
@@ -672,6 +673,33 @@ fn hub_step(inputs: &Inputs) -> Result<&Hub> {
         .context("installation.toml declares no Hub step")
 }
 
+/// Verify the operator's admission to the same administrative read plan uses. The
+/// response is consumed only to verify its contract, never returned in diagnostics.
+pub async fn diagnostic_access(inputs: &Inputs) -> Result<()> {
+    let hub = hub_step(inputs).context(Code::InvalidConfiguration)?;
+    let seed = declared_seed(inputs, hub).context(Code::InvalidConfiguration)?;
+    let origin = origin(&seed, &hub.profile).context(Code::InvalidConfiguration)?;
+    let admin =
+        Administrator::signed_in(inputs, &origin, &hub.profile).context(Code::Unauthenticated)?;
+    let response = admin
+        .send(reqwest::Method::GET, "control-plane", None, None)
+        .await?;
+    match response.status().as_u16() {
+        200 => {
+            let value: Value = response.json().await?;
+            anyhow::ensure!(
+                value["controlPlane"].is_object() && value["sha256"].is_string(),
+                Code::Unreadable
+            );
+            Ok(())
+        }
+        401 => Err(anyhow!(Code::Unauthenticated)),
+        403 => Err(anyhow!(Code::Refused)),
+        500..=599 => Err(anyhow!(Code::Unreachable)),
+        _ => Err(anyhow!(Code::Unreadable)),
+    }
+}
+
 /// The operator's signed-in access to Hub's administrative routes.
 pub struct Administrator {
     origin: Url,
@@ -743,7 +771,7 @@ impl Administrator {
                 .bearer
                 .caller_bearer()
                 .await
-                .map_err(|error| anyhow!("the sign-in could not be renewed: {error}"))?;
+                .context("the sign-in could not be renewed")?;
             let mut request = self
                 .http
                 .request(method.clone(), address.clone())

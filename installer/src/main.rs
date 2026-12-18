@@ -3,7 +3,9 @@ use std::{path::PathBuf, process::ExitCode};
 use anyhow::{Context, Result};
 use clap::{Parser, Subcommand};
 use veoveo_installer::{
-    apply, hub,
+    apply,
+    diagnostics::{self, Code, Report},
+    hub,
     identity::{self, keycloak},
     inputs::Inputs,
     run,
@@ -20,6 +22,9 @@ struct Cli {
     /// fixtures keep theirs in the repository's ignored state/ instead.
     #[arg(long, env = "VEOVEO_INSTALLER_PRIVATE")]
     private: Option<PathBuf>,
+    /// Print a typed diagnostic document for plan, doctor or preflight.
+    #[arg(long, global = true)]
+    json: bool,
     #[command(subcommand)]
     command: Command,
 }
@@ -28,12 +33,20 @@ struct Cli {
 enum Command {
     /// Show, in apply's order, what differs between this repository and what runs, what
     /// could not be read and what apply still has to do. Changes nothing. Exits 0 when
-    /// everything was read and matches, what it deliberately does not compare, such as
-    /// a seed Job, counting as matching; 2 otherwise.
+    /// everything was read and matches; 2 for differences, 3 for unreadable state,
+    /// 4 for both and 1 when planning fails.
     Plan {
         /// Plan only this step; repeat for several.
         #[arg(long = "step")]
         steps: Vec<String>,
+    },
+    /// Verify operator access to the declared owners. Makes no installation change.
+    Doctor,
+    /// Verify operator access, node pressure and capacity before deployment or build.
+    Preflight {
+        /// Estimated additional peak bytes the planned work will require.
+        #[arg(long, default_value_t = 0)]
+        peak_bytes: u64,
     },
     /// Make exactly the plan's changes, step by step, checking each, and stop at the first
     /// failure with its evidence. Changes nothing unless the plan read every piece and
@@ -124,16 +137,39 @@ enum FixtureCommand {
     },
 }
 
+impl Command {
+    fn report_action(&self) -> Option<&'static str> {
+        match self {
+            Self::Plan { .. } => Some("plan"),
+            Self::Doctor => Some("doctor"),
+            Self::Preflight { .. } => Some("preflight"),
+            _ => None,
+        }
+    }
+}
+
 #[tokio::main]
 async fn main() -> ExitCode {
-    if let Err(error) = veoveo_hub_sdk::tls::install() {
-        eprintln!("veoveo-installer: {error}");
+    let cli = Cli::parse();
+    let action = cli.command.report_action();
+    let json = cli.json;
+    if json && action.is_none() {
+        eprintln!("veoveo-installer: --json applies only to plan, doctor and preflight");
         return ExitCode::FAILURE;
     }
-    match run(Cli::parse()).await {
+    let result = match veoveo_hub_sdk::tls::install() {
+        Ok(()) => run(cli).await,
+        Err(error) => Err(error.into()),
+    };
+    match result {
         Ok(code) => code,
         Err(error) => {
-            eprintln!("veoveo-installer: {error:#}");
+            if let Some(action) = action.filter(|_| json) {
+                let report = Report::initialization_failed(action, diagnostics::classify(&error));
+                let _ = report.print(true);
+            } else {
+                eprintln!("veoveo-installer: {error:#}");
+            }
             ExitCode::FAILURE
         }
     }
@@ -145,17 +181,27 @@ async fn run(cli: Cli) -> Result<ExitCode> {
             .private
             .as_deref()
             .context("this command needs --private, the operator's private directory")?;
-        Inputs::read(&cli.repository, private)
+        Inputs::read(&cli.repository, private).context(Code::InvalidConfiguration)
     };
     match &cli.command {
         Command::Plan { steps } => {
             let (plan, _) = run::plan(&inputs()?, steps).await?;
-            print!("{}", plan.render());
-            Ok(if plan.matches() {
-                ExitCode::SUCCESS
+            let report = Report::plan(&plan);
+            if cli.json {
+                report.print(true)?;
             } else {
-                ExitCode::from(2)
-            })
+                print!("{}", plan.render());
+            }
+            Ok(ExitCode::from(report.status))
+        }
+        Command::Doctor | Command::Preflight { .. } => {
+            let peak = match &cli.command {
+                Command::Preflight { peak_bytes } => Some(*peak_bytes),
+                _ => None,
+            };
+            let report = diagnostics::run(&inputs()?, peak).await;
+            report.print(cli.json)?;
+            Ok(ExitCode::from(report.status))
         }
         Command::Apply { steps } => {
             apply::apply(&inputs()?, steps).await?;

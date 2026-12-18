@@ -170,6 +170,10 @@ impl Cluster {
         }
     }
 
+    pub fn client(&self) -> Client {
+        self.client.clone()
+    }
+
     /// Each declared object against the cluster, with the change apply makes: a
     /// server-side apply, the removal of members an earlier `kubectl apply` set that the
     /// declaration no longer has, and the restart of workloads that read the object at

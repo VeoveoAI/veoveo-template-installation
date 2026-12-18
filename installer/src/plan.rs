@@ -25,6 +25,7 @@ pub struct StepPlan {
     pub name: String,
     pub owner: &'static str,
     pub items: Vec<Item>,
+    pub elapsed_ms: u64,
 }
 
 /// One declared thing and how it stands.
@@ -151,6 +152,7 @@ impl StepPlan {
             name: name.to_owned(),
             owner,
             items,
+            elapsed_ms: 0,
         }
     }
 

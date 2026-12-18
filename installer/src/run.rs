@@ -105,15 +105,15 @@ impl Connections {
             None
         };
         let gateway = if needs.gateway {
-            Some(match &inputs.private.openshell {
-                Some(access) => openshell::connect(access)
+            let existing = cluster
+                .as_ref()
+                .and_then(|cluster| cluster.as_ref().ok())
+                .map(Cluster::client);
+            Some(
+                openshell::connect(inputs, existing)
                     .await
                     .map_err(|error| format!("{error:#}")),
-                None => Err(
-                    "private.toml names no OpenShell gateway sign-in ([openshell] gateway)"
-                        .to_owned(),
-                ),
-            })
+            )
         } else {
             None
         };
@@ -174,6 +174,7 @@ pub async fn plan_step(
     step: &Step,
     connections: &mut Connections,
 ) -> StepPlan {
+    let started = std::time::Instant::now();
     let owner = step.kind.owner();
     let items = match &step.kind {
         StepKind::Kubernetes(objects) => match connections.cluster() {
@@ -195,7 +196,9 @@ pub async fn plan_step(
             Err(reason) => vec![Item::unread("OpenShell", reason)],
         },
     };
-    StepPlan::new(position, &step.name, owner, items)
+    let mut planned = StepPlan::new(position, &step.name, owner, items);
+    planned.elapsed_ms = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
+    planned
 }
 
 async fn plan_openshell(inputs: &Inputs, gateway: &Gateway, kind: &StepKind) -> Vec<Item> {

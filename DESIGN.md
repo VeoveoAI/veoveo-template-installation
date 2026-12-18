@@ -646,6 +646,71 @@ provider's registration (`[identity]`), from which the installer prepares Hub's
 trusted files. Its paths are relative to the directory, and the installer writes
 nothing there.
 
+### Checking operator access and capacity
+
+The installer owns live diagnostics and the connections it opens. The
+[`veoveo` CLI](https://github.com/VeoveoAI/veoveo-hub-sdk/blob/main/crates/veoveo-hub-sdk-cli/DESIGN.md#installation-operations)
+delegates to it with the same repository and private directory it uses to plan.
+A workstation using Hub or Lore needs none of the operator's configuration.
+
+`veoveo-installer doctor` checks the declared owners independently, using
+bounded reads. It verifies Kubernetes access in the operator's context, the
+OpenShell gateway's health and authenticated caller, and Hub administrative
+read access when declared. It checks the local tools needed to render or
+inspect the declaration. An expired or absent sign-in, a refusal and an
+unreachable service call for different remedies. The command never starts
+a sign-in, edits operator configuration, applies a change or prints credential
+values. The native clients can renew existing sessions during a read. The Hub
+SDK retains a rotated grant under its normal lock. The installer uses an
+OpenShell refresh in memory.
+
+The OpenShell SDK uses the configured endpoint first. When the operator's
+local HTTPS gateway has no listener, the installer can open a Kubernetes
+port-forward to the declared OpenShell Service's ready gRPC backend for
+this invocation. It uses the operator's Kubernetes context and the original
+OpenShell TLS name, CA and identity. Resolution runs again for a new
+connection after a pod is replaced. A nonlocal endpoint, a TLS error or a
+refused identity never triggers a route change. A healthy existing listener
+stays in place. The installer opens no persistent listener and changes no
+gateway profile. The same connection logic serves doctor, preflight and
+the steps of plan and apply that use OpenShell. No mutation is retried on a
+lost connection.
+
+`veoveo-installer preflight` checks readiness before a deployment or build.
+It checks operator access, Kubernetes node readiness and pressure, the
+registry and BuildKit. For each relevant filesystem it compares the
+[kubelet's available bytes](https://kubernetes.io/docs/reference/instrumentation/node-metrics/)
+with the hard eviction threshold plus
+[minimum reclaim](https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/#minimum-eviction-reclaim).
+An operator can add the estimated peak additional space for the planned
+work with `--peak-bytes`. A zero estimate only checks the current margin.
+A passing snapshot cannot reserve capacity for a concurrent build. The
+report distinguishes insufficient capacity from missing measurements.
+Missing required evidence cannot produce a passing result. The command
+does not start a build, prune a cache or modify workloads. Initial
+bootstrap and repair can still use the existing scoped plan and apply.
+
+Doctor and preflight exit 0 when required checks pass and 1 on failure.
+The plan reports 0 for a match, 2 for differences, 3 for state that could
+not be compared, and 4 when both differences and failed comparisons occur.
+It returns 1 when it cannot start the plan. A deliberate omission without
+an action counts as matching. A deferred action counts as a difference.
+A refused, unreadable or unusable item cannot establish drift by itself.
+A change with no applicable action still counts as a difference and blocks
+apply. The optional `--json` report gives counts, per-check codes and
+measurements without private paths, server messages or object payloads. The wire
+report has `action`, `status`, `outcome`, `checks`, and optional `counts`.
+Each check has a fixed `name`, `code`, `elapsedMs`, and only applicable numeric
+measurements, a 1-based declaration step or sorted node index, or a fixed route
+(`configured` or `kubernetes_portforward`). Plan `counts` contain `matching`,
+`differences`, and `unreadable` item counts, also reported for each step.
+Diagnostic outcomes are `ready` or `failed`; plan outcomes are `matches`,
+`differences`, `unreadable`, `differences_and_unreadable`, or `failed` before
+planning starts. The CLI validates this report before displaying it. No raw
+provider, cluster or credential response enters a JSON diagnostic.
+
+### Comparing and applying the declaration
+
 `veoveo-installer plan` compares each piece's declared state with what runs and
 prints the difference without changing anything. It reads each piece from its owner:
 a Kubernetes object as a server-side dry-run apply would leave it, against the object
