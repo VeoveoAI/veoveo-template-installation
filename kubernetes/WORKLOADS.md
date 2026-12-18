@@ -472,9 +472,11 @@ individual and tenant scope separately. Keep current assignments intact
 when applying the service changes.
 
 For a role limited to these four Apps, specify the individual permissions
-in the trusted catalog. This example grants the personal views. Tenant
-access still requires the identity provider's administrator role and the
-Hub's administrative read decision.
+in the trusted catalog. This example grants the personal views. For a
+tenant view the reader also needs the identity provider's `administrator`
+role. One installation role must cover the same permission with both the
+Sensitive and Administer risks and all overrides. Keep the general
+`admin_read` and `admin_write` rules on the administration profile.
 
 ```json
 {"name":"console-reader","access":["read"],"risks":["sensitive"],"permissions":["console.overview.read","console.actors.read","console.tasks.read","console.usage.read"]}

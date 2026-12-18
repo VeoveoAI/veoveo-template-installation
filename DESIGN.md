@@ -467,10 +467,13 @@ Console reaches only the four corresponding read endpoints under
 `/admin/computer/console/` in addition to its existing routes. The Hub
 checks the selected installed deployment, signed App identity, live browser
 session and current permission on each request. A personal view stays with
-its caller. Tenant-wide reads also require the administrator role and a
-successful administrative read decision. A link to another App gives
-no access to it. The installation retains its existing grants and keeps
-the audit ledger and log store under their separate access policies.
+its caller. A tenant-wide read requires the identity provider's
+`administrator` role and a single installation role covering that App's
+exact permission with Read access, the Sensitive and Administer risks
+and any additional risks the installation requires. A denied permission
+stays denied. The Computer profile needs no general `admin_read` grant.
+Following a link does not change the reader's rights. The installation
+keeps the audit ledger and log store under their separate access policies.
 
 A factory instance reads Lore and never writes to it. Its Lore token is the latest
 pusher's, with that person's grants, and the branch's code runs beside it: with write
