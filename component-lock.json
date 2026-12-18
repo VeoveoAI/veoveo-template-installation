@@ -4,17 +4,17 @@
     {
       "name": "veoveo-hub",
       "repository": "https://github.com/VeoveoAI/veoveo-hub",
-      "revision": "a1837b8b02a4c08b10632c0ea18517749c60b5a9"
+      "revision": "7ad0c9e7d32602d757593e5323a6d6fa013e2c62"
     },
     {
       "name": "veoveo-hub-sdk",
       "repository": "https://github.com/VeoveoAI/veoveo-hub-sdk",
-      "revision": "16a61779efd82e549782a28f0008ae16962370fe"
+      "revision": "5b7717bd6ea6155e0bafae84b0372402388fa7fb"
     },
     {
       "name": "veoveo-mcp-console",
       "repository": "https://github.com/VeoveoAI/veoveo-mcp-console",
-      "revision": "ec68f187877be42db462a995bacca06930c8c9bf"
+      "revision": "cd1ef60a0f5a202eb401663c39f5eb3ee4e54eda"
     },
     {
       "name": "veoveo-mcp-artifact",
