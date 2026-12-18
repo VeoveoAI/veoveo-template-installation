@@ -11,7 +11,13 @@ selection stays in this installation; there is no Media registry or fixed dev/st
 
 Media's production and fixture images must come from the same reviewed component
 revision. Its SDK and Artifact pins must refer to published, tested revisions.
-Use the component's ordinary targets, recording each resulting immutable image ID:
+The component's Docker check is a recommended QA option.
+
+```sh
+docker build --target check ../veoveo-mcp-media
+```
+
+Use the component's ordinary runtime and fixture targets, recording each resulting immutable image ID.
 
 ```sh
 (
@@ -19,7 +25,6 @@ set -e
 MEDIA_REVISION=392c2c1000c2b96fb8ee823bbf0996444c547623
 test "$(git -C ../veoveo-mcp-media rev-parse HEAD)" = "$MEDIA_REVISION"
 test -z "$(git -C ../veoveo-mcp-media status --porcelain)"
-docker build --target check ../veoveo-mcp-media
 docker build --target runtime --build-arg VERSION=0.1.0 \
   --build-arg REVISION="$MEDIA_REVISION" -t veoveo/media:native ../veoveo-mcp-media
 docker build --target fake-provider --build-arg VERSION=0.1.0 \

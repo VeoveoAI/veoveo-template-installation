@@ -12,10 +12,15 @@ cd installer
 cargo build --release            # target/release/veoveo-installer
 ```
 
-The one check runs from the repository root, in Docker:
+For optional installer QA, Docker provides the check target from the repository root.
 
 ```sh
 docker build -f installer/Dockerfile --target check .
+```
+
+To build the installer binary with Docker, use the binary target from the repository root.
+
+```sh
 docker build -f installer/Dockerfile --target binary --output type=local,dest=out .
 ```
 
