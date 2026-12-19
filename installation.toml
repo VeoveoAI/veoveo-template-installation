@@ -165,8 +165,8 @@ image = "computer"
 driver_config = "kubernetes/computer-driver-config.json"
 environment = { SSL_CERT_DIR = "/etc/ssl/certs", VEOVEO_LORE_REMOTE = "grpcs://lore.veoveo-system.svc.cluster.local:41337", VEOVEO_CLI_HUB = "https://veoveo.example.com", VEOVEO_CLI_PROFILE = "computer", VEOVEO_CLI_BEARER_ENV = "COMPUTER_HUB_REFERENCE" }
 release_note = """
-Run veoveo by name from a Computer terminal.
-The login shell can find the mounted command for Hub tools, Factory status and Lore using your Computer's existing sign-in."""
+Find shared n8n workflows by repository.
+Open the n8n Overview to see the Lore links you can access. Choose Edit in my Computer to work on a private draft. Push to the linked repository to share your changes."""
 [[step.template]]
 workspace = "installation"
 name = "factory-v1"

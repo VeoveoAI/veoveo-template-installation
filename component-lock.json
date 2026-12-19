@@ -14,7 +14,7 @@
     {
       "name": "veoveo-mcp-console",
       "repository": "https://github.com/VeoveoAI/veoveo-mcp-console",
-      "revision": "637eb5748211b7b7c083dd1fba3688e912c3c317"
+      "revision": "58f6284e087c01a384dc892866c204dd17ff5909"
     },
     {
       "name": "veoveo-mcp-artifact",
@@ -44,7 +44,7 @@
     {
       "name": "veoveo-mcp-n8n",
       "repository": "https://github.com/VeoveoAI/veoveo-mcp-n8n",
-      "revision": "64cdcaf5fa448f8b1ab37a34a7c91aa69bc0d91a"
+      "revision": "fd9b665024adcde04a67395dd67888fd09916fab"
     }
   ]
 }

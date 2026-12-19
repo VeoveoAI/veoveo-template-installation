@@ -481,8 +481,9 @@ access, code an earlier push planted would act with a later pusher's rights. So 
 `factory.loreProfile` names `vv-factory-lore`, whose endpoint admits only the read
 methods the instance's start command uses, `lore clone` and `lore sync --reset`:
 OpenShell refuses every other Lore method before the token is attached. Computers keep
-`vv-lore`, with every method, since their owner pushes from them. A runner, the instance
-that serves one link of a linked branch, reads two repositories: its parent's branch
+`vv-lore`, with every method, since their owner pushes from them. The Factory reads a
+branch’s top-level Lore links on each push. The installation declares no workflow repository
+names or fixed number of runners. Each runner reads two repositories: its parent's branch
 and its linked repository's tracked branch. `vv-factory-lore` therefore scopes each
 request's token to the repository it names in `lore-partition-bin`, as `vv-lore` does,
 and Hub's instance client answers that scope with the parent branch's latest pusher's
@@ -833,7 +834,7 @@ survives every apply: a publication takes the members people change from the rev
 active at that moment and names that revision in `If-Match`, so Hub refuses it (412)
 when another became active first, and apply reads, validates and publishes again,
 three times at most. Hub reads its `factory` section only when it starts, but for the
-provider grants, `factory.providers`, which it reads at each push as teams change, so a
+provider grants, `factory.providers`, which it reads afresh at each push, so a
 publication that changes another member of `factory`, as Hub's validation shows,
 restarts Hub, and one that changes only grants restarts nothing. To read or
 publish it, the operator signs in to Hub in the browser as themselves, an installation
