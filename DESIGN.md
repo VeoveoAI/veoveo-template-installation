@@ -534,7 +534,12 @@ The [knowledge skill](computer/skills/knowledge/SKILL.md) covers two independent
 contracts. A client can [find a record](https://github.com/VeoveoAI/veoveo-hub-sdk/blob/main/crates/veoveo-hub-sdk/DESIGN.md#knowledge)
 and can [read its description](https://github.com/VeoveoAI/veoveo-hub-sdk/blob/main/crates/veoveo-hub-sdk/DESIGN.md#ontology)
 when the owner advertises one. The skill teaches clients to follow the current
-caller's links and verify the subject and direction of each relationship.
+caller's links, use available results while discovery continues and distinguish
+an incomplete search from an empty one. Verify the subject and direction of
+each relationship. For a [metric](https://github.com/VeoveoAI/veoveo-hub-sdk/blob/main/crates/veoveo-hub-sdk/DESIGN.md#metric-role),
+follow the listed definition and evidence tools. The client checks the
+provider's receipt against the pinned definition and fresh native evidence
+using a trusted implementation of the advertised runtime.
 
 The immutable Computer configuration opts into OpenCode's native verified MCP
 skills with `experimental.mcp_skills`. Its per-server `skills.approved` policy

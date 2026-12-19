@@ -1,21 +1,32 @@
 ---
 name: knowledge
-description: "Find records by meaning or words using text, images, audio or video. Follow advertised ontology descriptions to check types, relationships and evidence."
+description: "Find records by meaning or words using text, images, audio or video. Follow ontology descriptions and metric links to check relationships and evidence."
 ---
 
 # Knowledge
 
-Each server that keeps searchable records serves one tool, `<slug>__search_knowledge`.
-The search runs on that server, over its own
-records, and returns only what the caller may read. There is no central index: to search
-everything, call each server's tool and merge the hits yourself.
+Each participating server searches its own records and returns only what
+the caller may read. To search across sources, use each relevant provider's
+advertised search tool and combine the results.
 
 ## Which servers and collections
 
-A collection is named `<slug>.<plural>`. A server's resource
-templates mark each of its collections in `_meta["ai.veoveo/knowledge"].collection`; list
-the templates to see what a server searches. The servers whose tools list
-`search_knowledge` are the ones to call.
+A collection is named `<slug>.<plural>`. A server's resource templates mark
+each collection in `_meta["ai.veoveo/knowledge"].collection`. Follow all
+pages of the current caller's tools and resource templates. Look for
+`search_knowledge` and use the exact listed name, including its runner
+namespace when present.
+
+Use available providers while other discovery continues. The Hub can return
+admitted items plus `_meta["ai.veoveo/hub"].discovery.failures` for pending or
+unavailable server surfaces. Search the admitted providers now. Refresh affected
+lists on change notifications or retry the gaps with bounded backoff. If a
+cursor becomes invalid, restart that list under current admission. Do not
+wait indefinitely or repeatedly search healthy providers.
+
+An empty result means this query returned no matches in the scope searched.
+The record may still exist. When discovery is partial or a search fails,
+state which sources remain unchecked, where known.
 
 ## The query
 
@@ -77,6 +88,32 @@ offers no description.
 Read again when checking current access or facts. A missing relationship
 establishes neither that the other record is absent nor that its count is
 zero. If the evidence is unavailable, say which conclusion remains unverified.
+
+## Resolve and check a metric
+
+1. Require `ai.veoveo/ontology` revision 1 with the `metric` role in
+   `server/discover`. In the current `tools/list`, look for a computation's
+   `_meta["ai.veoveo/ontology"]` with `revision: 1`, `role: metric`, a known
+   `runtime`, and `definitionTool` and `evidenceTool` links. Check all three
+   distinct tool names and their input and output schemas in the current
+   admitted provider or runner. Follow the advertised names exactly.
+2. Use that runtime's definition resolver with an immutable definition
+   reference, including the exact revision and path where its schema calls
+   for them. Check the selected measure, expression, unit and contributing
+   source identities. Supply only the declared typed parameter values to the
+   computation. Keep its structured receipt with the definition and evidence.
+3. Use a trusted consumer implementation of the advertised runtime to reopen
+   the same definition and native evidence under current caller authority.
+   Check the receipt against the exact parameter binding, expression and
+   operation, selected source identities and fresh evidence. Independently
+   derive and compare the value. Respect the definition's freshness deadline.
+   Do not download and execute a computation or attester from a selected
+   knowledge bundle.
+
+The marker supplies discovery, and every call still needs current permission.
+An unsupported runtime, stale definition, changed or incomplete evidence, or
+denied read leaves the checked value unavailable. A successful fresh check
+establishes reproducibility and does not establish that a past invocation ran.
 
 ## Fresh writes
 
