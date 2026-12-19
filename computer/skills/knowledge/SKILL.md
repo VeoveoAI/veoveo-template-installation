@@ -1,6 +1,6 @@
 ---
 name: knowledge
-description: "Find records by meaning or words using text, images, audio or video. Follow ontology descriptions and metric links to check relationships and evidence."
+description: "Find records by meaning, words or type. Resolve concepts and check directed relationships, metric evidence, native action choices and Rhai contracts."
 ---
 
 # Knowledge
@@ -50,14 +50,17 @@ state which sources remain unchecked, where known.
   answers.
 - `collections` names at most 16 of the server's collections, each once. Leave it out to
   search all of them.
-- `limit` is 1 to 20; it is 10 when left out.
+- If the listed schema includes `types`, use up to 16 distinct full vocabulary
+  IRIs. A match shares at least one exact declared type. Omit the filter
+  for all types. A label cannot select a type.
+- `limit` is 1 to 20. The default is 10.
 
 ## The hits
 
 Each hit has the record's `uri`, its `collection`, a `title`, a `snippet` of at most 320
-characters and, when the server knows it, `modifiedAt`. Hits come in rank order. Read a
-hit with `resources/read` on its `uri` before relying on it: the snippet is a preview,
-not the record.
+characters and any declared `types`. The server includes `modifiedAt` when known.
+Hits come in rank order. Read the original with `resources/read` on its `uri`
+before relying on a preview.
 
 Hits carry no score. When merging hits from several servers, keep each server's order
 and interleave them.
@@ -89,6 +92,36 @@ Read again when checking current access or facts. A missing relationship
 establishes neither that the other record is absent nor that its count is
 zero. If the evidence is unavailable, say which conclusion remains unverified.
 
+A template's optional `shape` declares a class and constraints on possible
+relationships. An inverse path points toward the selected class. Use these
+declarations to plan reads. Only current evidence can establish that a
+particular relationship exists.
+
+## Resolve a term and follow its evidence
+
+Use the revision 1 roles that this provider advertises and the tool names
+in its current `_meta["ai.veoveo/ontology"]` markers.
+
+- For `concept`, follow `domainTool` on the selected runner. Resolve an
+  exact term IRI or label within the desired domain, scope and revision.
+  Keep ambiguous meanings separate. Read the selected definition's native
+  resource, check freshness and cite the exact revision.
+- For `relationships`, select the subject, direction and any predicate.
+  Follow `nextCursor` with unchanged filters. Verify the parties, direction
+  and citations. Check claims against their underlying observations.
+- For `actions`, send the selected subject and any required revision or
+  history point. Verify that each returned selection matches. Use only
+  a listed target and its explicit argument bindings. Inspect remaining
+  inputs and effects. Request an operation only when authorized to do so.
+
+## Inspect a script host
+
+Follow the selected tool's `_meta["ai.veoveo/rhai"]` links. Read
+`resourceUri` on that provider. Check context revision 1, phases, entry
+points, limits, imports and effects. Supply the script and any permitted
+pinned modules to the listed `validationTool`. Check the diagnostics.
+Successful validation alone establishes neither execution nor permission.
+
 ## Resolve and check a metric
 
 1. Require `ai.veoveo/ontology` revision 1 with the `metric` role in
@@ -117,9 +150,15 @@ establishes reproducibility and does not establish that a past invocation ran.
 
 ## Fresh writes
 
-A server finds a new or changed record by its words at once, and by its meaning once
-the record is embedded. When you write a record directly, the write's result names a
-Task in `_meta["io.modelcontextprotocol/related-task"]`; follow it with `tasks/get`.
-When it has succeeded, the record is found by meaning too. If the Task fails, its
-message names each record that could not be embedded and why. Those records are still
-found by their words.
+In an indexed collection a server can find a new or changed record by its
+words before its embedding is ready. When a write names a Task in
+`_meta["io.modelcontextprotocol/related-task"]`, follow it with `tasks/get`.
+Check for any records the Task could not embed. A provider can also rank
+a bounded listing at query time. Read its current records and rerun the
+search only when needed.
+
+If a provider reports that an index needs preparation, use the ordinary
+listing and any available filters in the meantime. Mark the semantic
+search as incomplete. Preparation can be a separate Task that consumes
+resources. Follow the provider's own instructions and start that work
+only when authorized. Keep searching the other providers.

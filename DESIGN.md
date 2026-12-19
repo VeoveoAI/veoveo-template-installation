@@ -530,16 +530,25 @@ owns: the Computer, Lore, and contracts or host behavior that span servers. A se
 tools are taught by that server's own skills, which reach the agent through discovery,
 so these name no server, server tool or server skill.
 
-The [knowledge skill](computer/skills/knowledge/SKILL.md) covers two independent
-contracts. A client can [find a record](https://github.com/VeoveoAI/veoveo-hub-sdk/blob/main/crates/veoveo-hub-sdk/DESIGN.md#knowledge)
+The [knowledge skill](computer/skills/knowledge/SKILL.md) covers discovery
+and use of independent contracts. A client can [find a record](https://github.com/VeoveoAI/veoveo-hub-sdk/blob/main/crates/veoveo-hub-sdk/DESIGN.md#knowledge)
 and can [read its description](https://github.com/VeoveoAI/veoveo-hub-sdk/blob/main/crates/veoveo-hub-sdk/DESIGN.md#ontology)
 when the owner advertises one. The skill teaches clients to follow the current
 caller's links, use available results while discovery continues and distinguish
-an incomplete search from an empty one. Verify the subject and direction of
+an incomplete search from an empty one. Opening a listing must not implicitly
+authorize an indexing Task. Ordinary reads remain useful while a provider
+prepares a collection for search. Verify the subject and direction of
 each relationship. For a [metric](https://github.com/VeoveoAI/veoveo-hub-sdk/blob/main/crates/veoveo-hub-sdk/DESIGN.md#metric-role),
 follow the listed definition and evidence tools. The client checks the
 provider's receipt against the pinned definition and fresh native evidence
-using a trusted implementation of the advertised runtime.
+using a trusted implementation of the advertised runtime. Use vocabulary
+types for search and check the exact domain and revision when resolving a
+term. Distinguish declared relationships from evidence about an instance.
+Before proposing a native action, verify its target and selected record.
+When a tool accepts a script, use its
+[Rhai context and validator](https://github.com/VeoveoAI/veoveo-hub-sdk/blob/main/crates/veoveo-hub-sdk/DESIGN.md#rhai).
+Discovery, reading an action and validating a script confer no right
+to perform an operation.
 
 The immutable Computer configuration opts into OpenCode's native verified MCP
 skills with `experimental.mcp_skills`. Its per-server `skills.approved` policy
