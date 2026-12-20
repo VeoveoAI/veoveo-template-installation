@@ -78,7 +78,7 @@ network_policies:
           path: /oauth/token
     binaries:
     - path: /usr/local/bin/veoveo-mcp-media
-  artifact_calls:
+  delegated_calls:
     endpoints:
     - host: veoveo.example.com
       port: 443
@@ -108,6 +108,9 @@ network_policies:
       - allow:
           method: tools/call
           tool: artifact__abort_upload
+      - allow:
+          method: tools/call
+          tool: embedding__embed
       - allow:
           method: resources/read
       - allow:
@@ -140,6 +143,9 @@ network_policies:
       - allow:
           method: tools/call
           tool: artifact__abort_upload
+      - allow:
+          method: tools/call
+          tool: embedding__embed
       - allow:
           method: resources/read
       - allow:

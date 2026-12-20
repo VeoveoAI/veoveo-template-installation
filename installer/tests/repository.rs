@@ -141,6 +141,79 @@ fn the_mounted_veoveo_binary_has_computer_hub_and_lore_access() {
 }
 
 #[test]
+fn media_can_call_only_its_declared_embedding_and_artifact_tools_on_both_profiles() {
+    use veoveo_installer::openshell::declared_policy;
+
+    let declaration = Declaration::read(repository()).unwrap();
+    let media = declaration
+        .sandboxes()
+        .find(|sandbox| sandbox.registers.as_deref() == Some("media"))
+        .expect("the installation declares Media");
+    assert_eq!(media.policy, Path::new("kubernetes/policies/media.yaml"));
+    let text = std::fs::read_to_string(repository().join(&media.policy)).unwrap();
+    let policy = declared_policy(&text).unwrap();
+    let networks = policy["network_policies"].as_object().unwrap();
+    let delegated = &networks["delegated_calls"];
+    assert_eq!(
+        delegated["binaries"],
+        serde_json::json!([{"path": "/usr/local/bin/veoveo-mcp-media"}])
+    );
+    let mut profiles = Vec::new();
+    for (name, network) in networks {
+        for endpoint in network["endpoints"].as_array().unwrap() {
+            if endpoint["protocol"] == "mcp" {
+                assert_eq!(name, "delegated_calls");
+                profiles.push(endpoint["path"].as_str().unwrap());
+            }
+        }
+    }
+    profiles.sort_unstable();
+    assert_eq!(profiles, ["/mcp/computer", "/mcp/local"]);
+
+    let mut expected = vec![
+        ("server/discover", None),
+        ("ping", None),
+        ("tools/list", None),
+        ("tools/call", Some("artifact__create_upload")),
+        ("tools/call", Some("artifact__sign_upload_parts")),
+        ("tools/call", Some("artifact__complete_upload")),
+        ("tools/call", Some("artifact__abort_upload")),
+        ("tools/call", Some("embedding__embed")),
+        ("resources/read", None),
+        ("subscriptions/listen", None),
+    ];
+    expected.sort_unstable();
+    let endpoints = delegated["endpoints"].as_array().unwrap();
+    assert_eq!(endpoints.len(), 2);
+    for endpoint in endpoints {
+        assert_eq!(endpoint["port"], 443);
+        assert_eq!(
+            format!("https://{}", endpoint["host"].as_str().unwrap()),
+            media.environment["VEOVEO_HUB_ISSUER"]
+        );
+        assert_eq!(endpoint["protocol"], "mcp");
+        assert_eq!(endpoint["enforcement"], "enforce");
+        assert!(endpoint["credential_binding"].is_null());
+        assert_eq!(
+            endpoint["mcp"]["versions"],
+            serde_json::json!(["2026-07-28"])
+        );
+        assert_ne!(endpoint["mcp"]["allow_all_known_mcp_methods"], true);
+        let mut allowed = endpoint["rules"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|rule| {
+                let allow = &rule["allow"];
+                (allow["method"].as_str().unwrap(), allow["tool"].as_str())
+            })
+            .collect::<Vec<_>>();
+        allowed.sort_unstable();
+        assert_eq!(allowed, expected);
+    }
+}
+
+#[test]
 fn the_declaration_names_files_that_exist() {
     let declaration = Declaration::read(repository()).unwrap();
     assert!(!declaration.steps.is_empty());

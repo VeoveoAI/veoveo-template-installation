@@ -66,6 +66,15 @@ shared template unchanged. The overrides, soft caps and base branch live in Hub'
 control plane, seeded from [hub.example.json](kubernetes/hub.example.json) and changed
 through Hub's live control-plane route.
 
+Media calls Artifact and Embedding through the Hub profiles for its caller. The installation
+admits the Media executable on the existing exact `/mcp/local` and `/mcp/computer` MCP
+endpoints with enforce mode and explicit methods and tool names. In addition to the
+declared Artifact upload calls, `embedding__embed` is permitted for Media's authorized
+knowledge queries and explicit model-index Tasks. Hub still narrows token exchange to
+the server's declared uses and the caller's current permissions. The egress rule admits
+only the named tools and explicit methods at these two endpoints. The installer applies
+this policy as part of the Media sandbox declaration.
+
 Sandboxes share the node; none reserves any of it. A sandbox's size is a ceiling: its
 Kubernetes driver configuration sets the agent container's limits to that size and its
 requests to zero, so the scheduler sets nothing aside for an idle Computer or instance,
