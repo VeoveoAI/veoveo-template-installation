@@ -399,6 +399,11 @@ ordinary control-plane step. Hub reads them at each push. Publishing an override
 leaves running workloads in place. A later push recreates an instance if its sandbox
 shape has changed.
 
+The Factory base policy admits `GET /lore/active-sources` through the existing
+caller-bound Hub read path. Hub resolves the selected MCP composition and
+native read grants before returning serving revisions. File and tree reads
+remain separately authorized.
+
 The factory's caller-bound Lore HTTP read rules also admit `GET
 /lore/repositories/*/links/*/**` for exact native mount resolution. This adds
 only that read path: Hub independently authorizes the parent and target as the

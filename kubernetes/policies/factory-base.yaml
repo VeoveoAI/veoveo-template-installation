@@ -61,6 +61,7 @@ network_policies:
         enforcement: enforce
         rules:
           - allow: {method: GET, path: /lore/repositories}
+          - allow: {method: GET, path: /lore/active-sources}
           - allow: {method: GET, path: /lore/repositories/*/files/**}
           - allow: {method: GET, path: /lore/repositories/*/links/*/**}
           - allow: {method: GET, path: /lore/repositories/*/tree/*}
