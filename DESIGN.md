@@ -544,7 +544,10 @@ and use of independent contracts. A client can [find a record](https://github.co
 and can [read its description](https://github.com/VeoveoAI/veoveo-hub-sdk/blob/main/crates/veoveo-hub-sdk/DESIGN.md#ontology)
 when the owner advertises one. The skill teaches clients to follow the current
 caller's links, use available results while discovery continues and distinguish
-an incomplete search from an empty one. Opening a listing must not implicitly
+an incomplete search from an empty one. Keep each URI with the client connection
+that supplied it. A resource read through an aggregate uses the aggregate’s
+configured connection name and the owner’s original URI. The client refreshes
+this pairing on discovery. It grants no access. Opening a listing must not implicitly
 authorize an indexing Task. Ordinary reads remain useful while a provider
 prepares a collection for search. Verify the subject and direction of
 each relationship. For a [metric](https://github.com/VeoveoAI/veoveo-hub-sdk/blob/main/crates/veoveo-hub-sdk/DESIGN.md#metric-role),

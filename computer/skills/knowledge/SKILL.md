@@ -62,6 +62,13 @@ characters and any declared `types`. The server includes `modifiedAt` when known
 Hits come in rank order. Read the original with `resources/read` on its `uri`
 before relying on a preview.
 
+Keep each URI with the connection that advertised it. When a client asks
+for `server` and `uri`, use that connection's configured name and the exact
+URI. A single connection can advertise many URI schemes. If you receive only
+a URI, use the matching advertised template or the caller's supplied route
+to identify the connection. If you cannot establish the route, report what
+is missing. Do not guess a server from the scheme or try unrelated servers.
+
 Hits carry no score. When merging hits from several servers, keep each server's order
 and interleave them.
 
