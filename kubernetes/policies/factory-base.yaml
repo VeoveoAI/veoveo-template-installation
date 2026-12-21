@@ -50,6 +50,19 @@ network_policies:
           - allow: {method: POST, path: /oauth/token}
     binaries:
       - path: /sandbox/src/**
+  hub_mcp:
+    endpoints:
+      - host: veoveo.example.com
+        port: 443
+        path: /mcp/*
+        protocol: mcp
+        enforcement: enforce
+        mcp:
+          versions:
+            - '2026-07-28'
+          allow_all_known_mcp_methods: true
+    binaries:
+      - path: /sandbox/src/**
   # A server reads a repository's files through Hub's route, as the person it works for.
   # Hub and Lore decide each read.
   hub_lore_files:
@@ -61,7 +74,6 @@ network_policies:
         enforcement: enforce
         rules:
           - allow: {method: GET, path: /lore/repositories}
-          - allow: {method: GET, path: /lore/active-sources}
           - allow: {method: GET, path: /lore/repositories/*/files/**}
           - allow: {method: GET, path: /lore/repositories/*/links/*/**}
           - allow: {method: GET, path: /lore/repositories/*/tree/*}
