@@ -55,6 +55,9 @@ enum Command {
         /// Apply only this step; repeat for several.
         #[arg(long = "step")]
         steps: Vec<String>,
+        /// Only start stopped, matching always-on sandboxes in the named steps.
+        #[arg(long, requires = "steps")]
+        start_stopped: bool,
     },
     /// Sign in to Hub through the browser as an installation administrator, so plan
     /// can read Hub's control plane. The grant is stored where the Hub SDK CLI keeps it.
@@ -208,8 +211,11 @@ async fn run(cli: Cli) -> Result<ExitCode> {
             report.print(cli.json)?;
             Ok(ExitCode::from(report.status))
         }
-        Command::Apply { steps } => {
-            apply::apply(&inputs()?, steps).await?;
+        Command::Apply {
+            steps,
+            start_stopped,
+        } => {
+            apply::apply(&inputs()?, steps, *start_stopped).await?;
             Ok(ExitCode::SUCCESS)
         }
         Command::Login { no_browser } => {

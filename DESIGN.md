@@ -667,6 +667,24 @@ cannot add a missing component there, and `cargo` in such a repository would fai
 
 ## Recovery
 
+OpenShell's gateway owns the observed sandbox phase. A running Kubernetes
+application pod can outlive its supervisor. Doctor and preflight therefore
+read each declared platform sandbox through the authenticated gateway and
+report readiness separately from operator access. Human output identifies
+the sandbox. JSON identifies its declaration step and position within that
+step, both one-based, and distinguishes a terminated runtime, a stopped
+sandbox and a runtime still coming up. It omits gateway messages.
+
+Plan shows a stopped, matching `always` sandbox with no pending restart or
+process result as a separate runtime difference. An operator can explicitly
+start it with `apply --step <step> --start-stopped`, exposed through
+`veoveo installation recover --step <step> --start-stopped`. A normal
+apply never infers permission to undo a stop. This scoped mode accepts only
+start actions, verifies identity and stopped state again, and uses OpenShell
+StartSandbox on the existing sandbox. It preserves claims, services, policy
+and identity, waits for readiness, and runs the usual application checks.
+OpenShell retains ownership of scheduled retries, transitions and suspension.
+
 The tunnel preserves public signed S3 bytes and uses verified TLS to native Services.
 Native controllers, readiness/restarts and application retry/reconnect handle
 recovery; there is no custom startup DAG or proxy. Lore reads Hub's OIDC discovery at

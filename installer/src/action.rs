@@ -43,6 +43,13 @@ pub enum Action {
         template: Box<proto::SandboxWorkloadTemplate>,
         exists: bool,
     },
+    /// Start the existing stopped sandbox only after an explicit operator request.
+    StartSandbox {
+        workspace: String,
+        name: String,
+        id: String,
+        spec: Box<proto::SandboxSpec>,
+    },
     /// OpenShell has no sandbox update: stop and delete it if it exists, keeping its
     /// workspace, then create it, expose its services and wait until it is ready.
     ReplaceSandbox {
@@ -128,6 +135,7 @@ impl Action {
                 "delete the template and create it again as declared".to_owned()
             }
             Self::ReplaceTemplate { exists: false, .. } => "create the template".to_owned(),
+            Self::StartSandbox { .. } => "with --start-stopped, start the existing sandbox and wait until ready".to_owned(),
             Self::ReplaceSandbox { exists: true, .. } => {
                 "stop and delete the sandbox, keeping its workspace and claims, create it again and wait until it is ready"
                     .to_owned()

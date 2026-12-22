@@ -400,6 +400,9 @@ impl Gateway {
         let mut items = vec![
             Item::compared(subject, compare(&declared, &active), None).with_action(replace(true)),
         ];
+        if items[0].matches() && lost_runtime(&live) {
+            items.push(start_item(&live, &sandbox.workspace, &sandbox.name));
+        }
         if !sandbox.services.is_empty() {
             items.extend(self.plan_services(sandbox).await);
         }
@@ -453,15 +456,23 @@ impl Gateway {
 
     /// The sandbox's phase, `None` when it does not exist.
     pub async fn phase(&self, workspace: &str, name: &str) -> Result<Option<proto::SandboxPhase>> {
+        Ok(self
+            .sandbox(workspace, name)
+            .await?
+            .map(|sandbox| sandbox.status.unwrap_or_default().phase()))
+    }
+
+    pub(crate) async fn sandbox(
+        &self,
+        workspace: &str,
+        name: &str,
+    ) -> Result<Option<proto::Sandbox>> {
         let request = proto::GetSandboxRequest {
             name: name.to_owned(),
             workspace_scope: Some(proto::workspace_selector(workspace)),
         };
         match self.client.raw_grpc().get_sandbox(request).await {
-            Ok(response) => Ok(response
-                .into_inner()
-                .sandbox
-                .map(|sandbox| sandbox.status.unwrap_or_default().phase())),
+            Ok(response) => Ok(response.into_inner().sandbox),
             Err(status) if not_found(&status) => Ok(None),
             Err(status) => bail!(
                 "cannot read sandbox {workspace}/{name}: {}",
@@ -741,7 +752,7 @@ impl Gateway {
         self.client
             .raw_grpc()
             .stop_sandbox(proto::StopSandboxRequest {
-                workspace_scope: scope.clone(),
+                workspace_scope: scope,
                 name: name.to_owned(),
                 request_id: String::new(),
             })
@@ -754,10 +765,29 @@ impl Gateway {
             STOP_TIMEOUT,
         )
         .await?;
+        self.start_and_wait(workspace, name).await
+    }
+
+    pub async fn start_stopped(
+        &self,
+        workspace: &str,
+        name: &str,
+        id: &str,
+        spec: &proto::SandboxSpec,
+    ) -> Result<()> {
+        let live = self
+            .sandbox(workspace, name)
+            .await?
+            .context("sandbox disappeared before recovery")?;
+        verify_stopped(&live, id, spec)?;
+        self.start_and_wait(workspace, name).await
+    }
+
+    async fn start_and_wait(&self, workspace: &str, name: &str) -> Result<()> {
         self.client
             .raw_grpc()
             .start_sandbox(proto::StartSandboxRequest {
-                workspace_scope: scope,
+                workspace_scope: Some(proto::workspace_selector(workspace)),
                 name: name.to_owned(),
                 request_id: String::new(),
             })
@@ -1312,11 +1342,167 @@ fn value_to_json(value: &prost_types::Value) -> Value {
     }
 }
 
+/// Only the gateway phase distinguishes a stopped sandbox from a suspended one.
+/// OpenShell owns scheduled retries and canonical process results.
+fn lost_runtime(live: &proto::Sandbox) -> bool {
+    live.spec
+        .as_ref()
+        .is_some_and(|spec| spec.restart_policy() == proto::SandboxRestartPolicy::Always)
+        && live.status.as_ref().is_some_and(|status| {
+            status.phase() == proto::SandboxPhase::Stopped
+                && status.next_restart_time.is_none()
+                && status.exit_code.is_none()
+        })
+}
+
+pub(crate) fn runtime_code(live: &proto::Sandbox) -> Code {
+    let Some(status) = &live.status else {
+        return Code::Unreadable;
+    };
+    match status.phase() {
+        proto::SandboxPhase::Ready => Code::Ok,
+        proto::SandboxPhase::Stopped
+            if status.conditions.iter().any(|condition| {
+                condition.r#type == "Ready"
+                    && condition.status == "False"
+                    && condition.reason == "SandboxRuntimeTerminated"
+            }) =>
+        {
+            Code::RuntimeTerminated
+        }
+        proto::SandboxPhase::Stopped => Code::Stopped,
+        _ => Code::NotReady,
+    }
+}
+
+fn start_item(live: &proto::Sandbox, workspace: &str, name: &str) -> Item {
+    let subject = format!("runtime of sandbox {workspace}/{name}");
+    let Some(metadata) = live.metadata.as_ref().filter(|meta| !meta.id.is_empty()) else {
+        return Item::unread(subject, "missing sandbox identity");
+    };
+    let reason = if runtime_code(live) == Code::RuntimeTerminated {
+        "OpenShell reports a terminated supervisor and no scheduled restart."
+    } else {
+        "OpenShell reports a stopped sandbox and no scheduled restart. Check that the stop was not intentional."
+    };
+    Item::compared(
+        subject,
+        compare(&json!({"phase":"ready"}), &json!({"phase":"stopped"})),
+        Some(reason.to_owned()),
+    )
+    .with_action(Action::StartSandbox {
+        workspace: workspace.to_owned(),
+        name: name.to_owned(),
+        id: metadata.id.clone(),
+        spec: Box::new(live.spec.clone().expect("lost_runtime checked the spec")),
+    })
+}
+
+// A status observation alone can advance the resource version while an earlier
+// sandbox starts. Compare the admitted spec and identity as well as the phase.
+fn verify_stopped(live: &proto::Sandbox, id: &str, spec: &proto::SandboxSpec) -> Result<()> {
+    if !lost_runtime(live)
+        || live.spec.as_ref() != Some(spec)
+        || live.metadata.as_ref().is_none_or(|meta| meta.id != id)
+    {
+        bail!("sandbox changed since planning. Review a fresh plan before recovery.");
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use pretty_assertions::assert_eq;
 
     use super::*;
+
+    fn stopped() -> proto::Sandbox {
+        let mut live = proto::Sandbox::default();
+        live.metadata.get_or_insert_default().id = "existing".into();
+        live.spec
+            .get_or_insert_default()
+            .set_restart_policy(proto::SandboxRestartPolicy::Always);
+        live.status
+            .get_or_insert_default()
+            .set_phase(proto::SandboxPhase::Stopped);
+        live
+    }
+
+    #[test]
+    fn recovery_checks_identity_configuration_and_phase_while_allowing_observations() {
+        let mut live = stopped();
+        assert!(lost_runtime(&live));
+        let item = start_item(&live, "workspace", "service");
+        let Some(Action::StartSandbox { id, spec, .. }) = item.action else {
+            panic!("missing start")
+        };
+        live.metadata.as_mut().unwrap().resource_version += 1;
+        verify_stopped(&live, &id, &spec).unwrap();
+        assert!(verify_stopped(&live, "another", &spec).is_err());
+        live.spec.as_mut().unwrap().command.push("changed".into());
+        assert!(verify_stopped(&live, &id, &spec).is_err());
+        live.spec = Some(*spec.clone());
+        live.status
+            .as_mut()
+            .unwrap()
+            .set_phase(proto::SandboxPhase::Ready);
+        assert!(verify_stopped(&live, &id, &spec).is_err());
+        assert_eq!(runtime_code(&live), Code::Ok);
+    }
+
+    #[test]
+    fn recovery_leaves_suspension_results_retries_and_other_policies_to_the_gateway() {
+        for phase in [
+            proto::SandboxPhase::Starting,
+            proto::SandboxPhase::Suspended,
+            proto::SandboxPhase::Error,
+            proto::SandboxPhase::Completed,
+        ] {
+            let mut live = stopped();
+            live.status.as_mut().unwrap().set_phase(phase);
+            assert!(!lost_runtime(&live));
+            assert_eq!(runtime_code(&live), Code::NotReady);
+        }
+        let mut live = stopped();
+        live.status.as_mut().unwrap().exit_code = Some(1);
+        assert!(!lost_runtime(&live));
+        let mut live = stopped();
+        live.status.as_mut().unwrap().next_restart_time = Some(Default::default());
+        assert!(!lost_runtime(&live));
+        for policy in [
+            proto::SandboxRestartPolicy::Never,
+            proto::SandboxRestartPolicy::OnFailure,
+        ] {
+            let mut live = stopped();
+            live.spec.as_mut().unwrap().set_restart_policy(policy);
+            assert!(!lost_runtime(&live));
+        }
+    }
+
+    #[test]
+    fn gateway_termination_is_distinct_from_an_operator_stop_and_never_echoes_messages() {
+        let mut live = stopped();
+        assert_eq!(runtime_code(&live), Code::Stopped);
+        live.status
+            .as_mut()
+            .unwrap()
+            .conditions
+            .push(proto::SandboxCondition {
+                r#type: "Ready".into(),
+                status: "False".into(),
+                reason: "SandboxRuntimeTerminated".into(),
+                message: "private fixture".into(),
+                transition_time: None,
+            });
+        assert_eq!(runtime_code(&live), Code::RuntimeTerminated);
+        assert!(
+            !format!("{:?}", start_item(&live, "workspace", "service").state)
+                .contains("private fixture")
+        );
+        live.status = None;
+        assert_eq!(runtime_code(&live), Code::Unreadable);
+        assert!(!lost_runtime(&live));
+    }
 
     const PROFILE: &str = r#"
 id: vv-lore

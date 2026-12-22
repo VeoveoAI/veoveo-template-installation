@@ -91,6 +91,15 @@ nothing unless the plan read every piece and has a change for every difference. 
 again, it finds nothing to change. `--step`, repeatable, limits plan or apply to the
 named steps of `installation.toml`.
 
+For a platform sandbox that failed to return after a host outage, first check
+`doctor`. It reads the gateway's sandbox phase independently of the application's
+Kubernetes pod. Inspect `plan --step <name>` and confirm the workload should run.
+If the only proposed actions are starts, use
+`apply --step <name> --start-stopped`. This mode keeps the sandbox, services and
+claims and refuses any other change. It leaves suspended workloads, pending
+retries and recorded process results to OpenShell. A successful repeat has
+nothing to change. Check `doctor` again and verify application discovery.
+
 ## login
 
 Reading or publishing Hub's control plane needs the operator's own Hub sign-in, as an

@@ -22,7 +22,10 @@ use crate::{
 const SERVE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(300);
 
 /// Applies the steps named in `only`, or every step; returns how many changes it made.
-pub async fn apply(inputs: &Inputs, only: &[String]) -> Result<usize> {
+pub async fn apply(inputs: &Inputs, only: &[String], start_stopped: bool) -> Result<usize> {
+    if start_stopped && only.is_empty() {
+        bail!("--start-stopped requires a named --step");
+    }
     let (plan, mut connections) = run::plan(inputs, only).await?;
     print!("{}", plan.render());
     let blockers = plan.blockers();
@@ -36,6 +39,7 @@ pub async fn apply(inputs: &Inputs, only: &[String]) -> Result<usize> {
             list.join("\n")
         );
     }
+    check_mode(&plan.steps, start_stopped)?;
     let changes: usize = plan
         .steps
         .iter()
@@ -116,6 +120,29 @@ pub async fn apply(inputs: &Inputs, only: &[String]) -> Result<usize> {
     Ok(made)
 }
 
+/// Validate the whole plan before performing any action, including across steps.
+fn check_mode(steps: &[StepPlan], start_stopped: bool) -> Result<()> {
+    for step in steps {
+        for item in &step.items {
+            let Some(action) = &item.action else { continue };
+            if matches!(action, Action::StartSandbox { .. }) != start_stopped {
+                if start_stopped {
+                    bail!(
+                        "--start-stopped refuses other changes in step {}. Review the plan.",
+                        step.name
+                    );
+                }
+                bail!(
+                    "{} requires explicit recovery. Review the plan and use --step {} --start-stopped to start it.",
+                    item.subject,
+                    step.name
+                );
+            }
+        }
+    }
+    Ok(())
+}
+
 /// After a step's changes, everything it declares matches.
 pub fn check_matches(step: &StepPlan) -> Result<()> {
     let left: Vec<&Item> = step
@@ -182,6 +209,17 @@ async fn execute(inputs: &Inputs, connections: &mut Connections, action: &Action
             gateway(connections)?
                 .replace_template(workspace, template, *exists)
                 .await
+        }
+        Action::StartSandbox {
+            workspace,
+            name,
+            id,
+            spec,
+        } => {
+            gateway(connections)?
+                .start_stopped(workspace, name, id, spec)
+                .await?;
+            after_sandbox(inputs, workspace, name).await
         }
         Action::ReplaceSandbox {
             workspace,
@@ -334,6 +372,37 @@ mod tests {
 
     use super::*;
     use crate::difference::compare;
+
+    #[test]
+    fn explicit_start_mode_and_ordinary_changes_never_mix() {
+        let mut step = StepPlan::new(
+            1,
+            "servers",
+            "OpenShell",
+            vec![
+                Item::new(
+                    "runtime",
+                    State::Differs {
+                        differences: vec![],
+                        note: None,
+                    },
+                )
+                .with_action(Action::StartSandbox {
+                    workspace: "installation".into(),
+                    name: "fixture".into(),
+                    id: "id".into(),
+                    spec: Default::default(),
+                }),
+            ],
+        );
+        assert!(check_mode(std::slice::from_ref(&step), false).is_err());
+        assert!(check_mode(std::slice::from_ref(&step), true).is_ok());
+        step.items.push(
+            Item::new("workspace", State::Absent { note: None })
+                .with_action(Action::CreateWorkspace("extra".into())),
+        );
+        assert!(check_mode(&[step], true).is_err());
+    }
 
     #[test]
     fn a_step_that_still_differs_after_its_changes_stops_apply_with_its_evidence() {

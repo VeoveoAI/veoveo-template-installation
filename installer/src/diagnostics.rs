@@ -43,6 +43,7 @@ pub enum Name {
     Kubernetes,
     #[serde(rename = "openshell")]
     OpenShell,
+    Sandbox,
     Hub,
     Nodes,
     NodeFilesystem,
@@ -70,6 +71,8 @@ pub enum Code {
     Differences,
     DifferencesAndUnreadable,
     NotReady,
+    RuntimeTerminated,
+    Stopped,
     DiskPressure,
     MemoryPressure,
     PidPressure,
@@ -99,6 +102,9 @@ impl Code {
             }
             Self::InsufficientCapacity | Self::DiskPressure => {
                 "Provide sufficient available capacity before starting the planned work."
+            }
+            Self::RuntimeTerminated | Self::Stopped => {
+                "Review the scoped installation plan. If the sandbox should run, use recover --step <step> --start-stopped."
             }
             Self::NotReady | Self::MemoryPressure | Self::PidPressure | Self::Unhealthy => {
                 "Inspect the affected node or workload and restore readiness."
@@ -159,6 +165,10 @@ struct Check {
     #[serde(skip_serializing_if = "Option::is_none")]
     step: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    sandbox: Option<u32>,
+    #[serde(skip)]
+    sandbox_label: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     node: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     route: Option<openshell::Route>,
@@ -187,6 +197,8 @@ impl Check {
             code,
             elapsed_ms: u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX),
             step: None,
+            sandbox: None,
+            sandbox_label: None,
             node: None,
             route: None,
             counts: None,
@@ -297,6 +309,9 @@ impl Report {
         } else {
             for check in &self.checks {
                 print!("{:?}", check.name);
+                if let Some(label) = &check.sandbox_label {
+                    print!(" {label}");
+                }
                 if let Some(node) = check.node {
                     print!(" node {node}");
                 }
@@ -482,16 +497,22 @@ pub async fn run(inputs: &Inputs, peak: Option<u64>) -> Report {
             bounded(READ_LIMIT, hub::diagnostic_access(inputs)).await
         }),
     );
-    let gateway_check = match gateway {
-        Ok(Some((route, code))) => {
+    match gateway {
+        Ok(Some((gateway, code))) => {
             let mut check = Check::measured(Name::OpenShell, code, gateway_ms);
-            check.route = Some(route);
-            check
+            check.route = Some(gateway.route);
+            checks.push(check);
+            if code == Code::Ok {
+                checks.extend(sandbox_checks(inputs, &gateway).await);
+            }
         }
-        Ok(None) => Check::measured(Name::OpenShell, Code::Skipped, gateway_ms),
-        Err(error) => Check::measured(Name::OpenShell, classify(&error), gateway_ms),
-    };
-    checks.push(gateway_check);
+        Ok(None) => checks.push(Check::measured(Name::OpenShell, Code::Skipped, gateway_ms)),
+        Err(error) => checks.push(Check::measured(
+            Name::OpenShell,
+            classify(&error),
+            gateway_ms,
+        )),
+    }
     checks.push(Check::measured(
         Name::Hub,
         if needs_hub { code(&hub) } else { Code::Skipped },
@@ -559,7 +580,7 @@ async fn cluster(inputs: &Inputs) -> Result<Client> {
     Ok(client)
 }
 
-async fn gateway(inputs: &Inputs, cluster: Option<Client>) -> Result<(openshell::Route, Code)> {
+async fn gateway(inputs: &Inputs, cluster: Option<Client>) -> Result<(openshell::Gateway, Code)> {
     let gateway = openshell::connect(inputs, cluster, false).await?;
     let result = bounded(READ_LIMIT, async {
         ensure!(gateway.health == ServiceStatus::Healthy, Code::Unhealthy);
@@ -573,7 +594,38 @@ async fn gateway(inputs: &Inputs, cluster: Option<Client>) -> Result<(openshell:
         Ok(())
     })
     .await;
-    Ok((gateway.route, code(&result)))
+    Ok((gateway, code(&result)))
+}
+
+/// Use the authenticated connection and one shared timeout for all the reads.
+async fn sandbox_checks(inputs: &Inputs, gateway: &openshell::Gateway) -> Vec<Check> {
+    let mut checks = Vec::new();
+    let deadline = tokio::time::Instant::now() + READ_LIMIT;
+    for (index, step) in inputs.declaration.steps.iter().enumerate() {
+        let StepKind::Sandboxes(sandboxes) = &step.kind else {
+            continue;
+        };
+        for (position, sandbox) in sandboxes.iter().enumerate() {
+            let started = Instant::now();
+            let result = tokio::time::timeout_at(
+                deadline,
+                gateway.sandbox(&sandbox.workspace, &sandbox.name),
+            )
+            .await;
+            let code = match result {
+                Ok(Ok(Some(live))) => openshell::runtime_code(&live),
+                Ok(Ok(None)) => Code::Missing,
+                Ok(Err(error)) => classify(&error),
+                Err(_) => Code::Timeout,
+            };
+            let mut check = Check::new(Name::Sandbox, code, started);
+            check.step = Some(u32::try_from(index + 1).unwrap_or(u32::MAX));
+            check.sandbox = Some(u32::try_from(position + 1).unwrap_or(u32::MAX));
+            check.sandbox_label = Some(format!("{} (step {})", sandbox.key(), step.name));
+            checks.push(check);
+        }
+    }
+    checks
 }
 
 #[derive(Deserialize)]
@@ -1076,6 +1128,20 @@ mod tests {
         );
         assert!(checks.iter().any(|check| check.code == Code::Unreadable));
         assert!(checks.iter().all(|check| check.code != Code::Ok));
+    }
+
+    #[test]
+    fn sandbox_check_keeps_identifiers_out_of_json() {
+        let mut check = Check::new(Name::Sandbox, Code::RuntimeTerminated, Instant::now());
+        check.step = Some(4);
+        check.sandbox = Some(1);
+        check.sandbox_label = Some("private fixture".into());
+        let value = serde_json::to_value(Report::diagnostic("doctor", vec![check])).unwrap();
+        assert_eq!(value["status"], 1);
+        assert_eq!(value["checks"][0]["step"], 4);
+        assert_eq!(value["checks"][0]["sandbox"], 1);
+        assert_eq!(value["checks"][0]["code"], "runtime_terminated");
+        assert!(!value.to_string().contains("private fixture"));
     }
 
     #[test]
